@@ -16,27 +16,39 @@ import {
   useDownloadMeetingExcel,
 } from '../useMeeting';
 import { meetingService } from '../../services/meetingService';
+import type { Meeting } from '../../types/meeting.types';
 
 vi.mock('../../services/meetingService');
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-const mockMeetingService = meetingService as typeof meetingService & {
-  getById: ReturnType<typeof vi.fn>;
-  manualCheckIn: ReturnType<typeof vi.fn>;
-  resetCheckIn: ReturnType<typeof vi.fn>;
-  regenerateQr: ReturnType<typeof vi.fn>;
-  downloadPdf: ReturnType<typeof vi.fn>;
-  downloadExcel: ReturnType<typeof vi.fn>;
-};
+const mockMeetingService = vi.mocked(meetingService);
 
-const mockMeeting = {
+const mockMeeting: Meeting = {
   id: 1,
   title: 'Rapat Koordinasi',
+  agenda: null,
   status: 'ongoing',
   started_at: '2025-02-15T08:00:00Z',
   ended_at: '2025-02-15T12:00:00Z',
   location: 'Aula',
+  geolocation_enabled: false,
+  latitude: null,
+  longitude: null,
+  geolocation_radius_meters: null,
+  qr_umum_url: 'https://example.com/qr-umum',
+  qr_umum_token: null,
+  schools: [],
+  participants: [],
   attendance_stats: { total: 5, present: 2, absent: 3, delegation: 0, walk_in: 0, percentage: 40 },
+  minutes: null,
+  photos: [],
+  invitation_blast_id: null,
+  reminder_blast_id: null,
+  reminder_scheduled_at: null,
+  created_by: 1,
+  created_by_name: 'Admin',
+  created_at: '2025-02-01T00:00:00Z',
+  updated_at: '2025-02-01T00:00:00Z',
 };
 
 function createWrapper() {
@@ -53,7 +65,7 @@ describe('useMeeting', () => {
   });
 
   it('should fetch meeting by id', async () => {
-    mockMeetingService.getById = vi.fn().mockResolvedValueOnce(mockMeeting);
+    mockMeetingService.getById.mockResolvedValueOnce(mockMeeting);
 
     const { result } = renderHook(() => useMeeting(1), { wrapper: createWrapper() });
 
@@ -65,8 +77,6 @@ describe('useMeeting', () => {
   });
 
   it('should not fetch when id is null', () => {
-    mockMeetingService.getById = vi.fn();
-
     const { result } = renderHook(() => useMeeting(null), { wrapper: createWrapper() });
 
     expect(result.current.isLoading).toBe(false);
@@ -74,7 +84,7 @@ describe('useMeeting', () => {
   });
 
   it('should set isError on failure', async () => {
-    mockMeetingService.getById = vi.fn().mockRejectedValueOnce(new Error('Not found'));
+    mockMeetingService.getById.mockRejectedValueOnce(new Error('Not found'));
 
     const { result } = renderHook(() => useMeeting(999), { wrapper: createWrapper() });
 
@@ -88,7 +98,7 @@ describe('useManualCheckIn', () => {
   });
 
   it('should call meetingService.manualCheckIn with correct ids', async () => {
-    mockMeetingService.manualCheckIn = vi.fn().mockResolvedValueOnce(undefined);
+    mockMeetingService.manualCheckIn.mockResolvedValueOnce(undefined);
 
     const { result } = renderHook(() => useManualCheckIn(), { wrapper: createWrapper() });
 
@@ -107,7 +117,7 @@ describe('useResetCheckIn', () => {
   });
 
   it('should call meetingService.resetCheckIn with correct ids', async () => {
-    mockMeetingService.resetCheckIn = vi.fn().mockResolvedValueOnce(undefined);
+    mockMeetingService.resetCheckIn.mockResolvedValueOnce(undefined);
 
     const { result } = renderHook(() => useResetCheckIn(), { wrapper: createWrapper() });
 
@@ -126,7 +136,7 @@ describe('useRegenerateQr', () => {
   });
 
   it('should call meetingService.regenerateQr with correct ids', async () => {
-    mockMeetingService.regenerateQr = vi.fn().mockResolvedValueOnce(undefined);
+    mockMeetingService.regenerateQr.mockResolvedValueOnce(undefined);
 
     const { result } = renderHook(() => useRegenerateQr(), { wrapper: createWrapper() });
 
@@ -148,13 +158,13 @@ describe('useDownloadMeetingPdf', () => {
 
   it('should call meetingService.downloadPdf and trigger download', async () => {
     const mockBlob = new Blob(['pdf'], { type: 'application/pdf' });
-    mockMeetingService.downloadPdf = vi.fn().mockResolvedValueOnce(mockBlob);
+    mockMeetingService.downloadPdf.mockResolvedValueOnce(mockBlob);
 
     // Spy on click without mocking createElement (avoids infinite recursion)
     const clickSpy = vi.fn();
     const originalCreateElement = document.createElement.bind(document);
-    vi.spyOn(document, 'createElement').mockImplementation((tag: string, ...args: any[]) => {
-      const el = originalCreateElement(tag, ...args);
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string, options?: ElementCreationOptions) => {
+      const el = originalCreateElement(tag, options);
       if (tag === 'a') vi.spyOn(el as HTMLAnchorElement, 'click').mockImplementation(clickSpy);
       return el;
     });
@@ -179,12 +189,12 @@ describe('useDownloadMeetingExcel', () => {
 
   it('should call meetingService.downloadExcel and trigger download', async () => {
     const mockBlob = new Blob(['excel'], { type: 'application/vnd.ms-excel' });
-    mockMeetingService.downloadExcel = vi.fn().mockResolvedValueOnce(mockBlob);
+    mockMeetingService.downloadExcel.mockResolvedValueOnce(mockBlob);
 
     const clickSpy = vi.fn();
     const originalCreateElement = document.createElement.bind(document);
-    vi.spyOn(document, 'createElement').mockImplementation((tag: string, ...args: any[]) => {
-      const el = originalCreateElement(tag, ...args);
+    vi.spyOn(document, 'createElement').mockImplementation((tag: string, options?: ElementCreationOptions) => {
+      const el = originalCreateElement(tag, options);
       if (tag === 'a') vi.spyOn(el as HTMLAnchorElement, 'click').mockImplementation(clickSpy);
       return el;
     });

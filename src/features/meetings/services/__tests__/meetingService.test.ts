@@ -16,12 +16,7 @@ vi.mock('@/lib/api', () => ({
   },
 }));
 
-const mockApiClient = apiClient as {
-  get: ReturnType<typeof vi.fn>;
-  post: ReturnType<typeof vi.fn>;
-  put: ReturnType<typeof vi.fn>;
-  delete: ReturnType<typeof vi.fn>;
-};
+const mockApiClient = vi.mocked(apiClient);
 
 const mockMeeting = {
   id: 1,
@@ -58,21 +53,26 @@ describe('meetingService', () => {
   // ── list ──
 
   describe('list', () => {
-    it('should call GET /meetings and return paginated data', async () => {
-      const paginatedData = { data: [mockMeeting], current_page: 1, last_page: 1, per_page: 20, total: 1, from: 1, to: 1 };
-      // meetingService.list returns response.data.data ?? response.data
-      mockApiClient.get.mockResolvedValueOnce({ data: { data: paginatedData } });
+    it('should call GET /meetings and return paginated data from items/meta format', async () => {
+      mockApiClient.get.mockResolvedValueOnce({
+        data: {
+          items: [mockMeeting],
+          meta: { currentPage: 1, lastPage: 1, perPage: 20, total: 1, from: 1, to: 1 },
+        },
+      });
 
       const result = await meetingService.list({ page: 1 });
 
       expect(mockApiClient.get).toHaveBeenCalledWith('/meetings', { params: { page: 1 } });
       expect(result.data).toHaveLength(1);
       expect(result.data[0].id).toBe(1);
+      expect(result.from).toBe(1);
+      expect(result.to).toBe(1);
     });
 
     it('should call GET /meetings without params when none provided', async () => {
       const paginatedData = { data: [], current_page: 1, last_page: 1, per_page: 20, total: 0, from: 0, to: 0 };
-      mockApiClient.get.mockResolvedValueOnce({ data: { data: paginatedData } });
+      mockApiClient.get.mockResolvedValueOnce({ data: paginatedData });
 
       await meetingService.list();
 
@@ -81,7 +81,7 @@ describe('meetingService', () => {
 
     it('should pass filter params to the API', async () => {
       const paginatedData = { data: [], current_page: 1, last_page: 1, per_page: 20, total: 0, from: 0, to: 0 };
-      mockApiClient.get.mockResolvedValueOnce({ data: { data: paginatedData } });
+      mockApiClient.get.mockResolvedValueOnce({ data: paginatedData });
 
       await meetingService.list({ status: 'upcoming', search: 'koordinasi' });
 
@@ -94,8 +94,10 @@ describe('meetingService', () => {
   // ── getById ──
 
   describe('getById', () => {
-    it('should call GET /meetings/:id and return meeting', async () => {
-      mockApiClient.get.mockResolvedValueOnce({ data: { data: mockMeeting } });
+    it('should call GET /meetings/:id and unwrap meeting + attendance_stats payload', async () => {
+      mockApiClient.get.mockResolvedValueOnce({
+        data: { meeting: mockMeeting, attendance_stats: mockMeeting.attendance_stats },
+      });
 
       const result = await meetingService.getById(1);
 
@@ -195,46 +197,33 @@ describe('meetingService', () => {
     });
   });
 
-  // ── public check-in ──
+  describe('deleteAttendance', () => {
+    it('should call DELETE /meetings/:id/attendances/:attendanceId', async () => {
+      mockApiClient.delete.mockResolvedValueOnce({ data: { success: true } });
 
-  describe('validateCheckInUrl', () => {
-    it('should call GET /public/meetings/:id/check-in with query string', async () => {
-      mockApiClient.get.mockResolvedValueOnce({ data: { data: mockMeeting } });
+      await meetingService.deleteAttendance(1, 12);
 
-      const result = await meetingService.validateCheckInUrl('1', 'participant=5&signature=abc');
-
-      expect(mockApiClient.get).toHaveBeenCalledWith(
-        '/public/meetings/1/check-in?participant=5&signature=abc',
-        expect.objectContaining({ headers: expect.objectContaining({ Authorization: undefined }) })
-      );
-      expect(result.id).toBe(1);
+      expect(mockApiClient.delete).toHaveBeenCalledWith('/meetings/1/attendances/12');
     });
   });
 
-  describe('walkIn', () => {
-    it('should call POST /public/meetings/:id/walk-in with walk-in payload', async () => {
-      const mockResponse = {
-        success: true,
-        message: 'Check-in berhasil',
-        data: { attendance_id: 10, participant_name: 'Budi', checked_in_at: '2025-02-15T09:00:00Z', device_info: null, is_delegation: false },
-      };
-      mockApiClient.post.mockResolvedValueOnce({ data: mockResponse });
+  describe('resendWa', () => {
+    it('should call POST /meetings/:id/participants/:pid/resend-wa with optional phone', async () => {
+      mockApiClient.post.mockResolvedValueOnce({ data: { success: true } });
 
-      const payload = {
-        walk_in_name: 'Budi Santoso',
-        walk_in_jabatan: 'Guru',
-        walk_in_instansi: 'MI Maarif 01',
-        walk_in_phone: '081234567890',
-      };
+      await meetingService.resendWa(1, 5, '081234567890');
 
-      const result = await meetingService.walkIn('1', 'signature=abc', payload);
+      expect(mockApiClient.post).toHaveBeenCalledWith('/meetings/1/participants/5/resend-wa', {
+        phone_number: '081234567890',
+      });
+    });
 
-      expect(mockApiClient.post).toHaveBeenCalledWith(
-        '/public/meetings/1/walk-in?signature=abc',
-        payload,
-        expect.objectContaining({ headers: expect.objectContaining({ Authorization: undefined }) })
-      );
-      expect(result.success).toBe(true);
+    it('should call resend-wa with empty body when phone number is omitted', async () => {
+      mockApiClient.post.mockResolvedValueOnce({ data: { success: true } });
+
+      await meetingService.resendWa(1, 5);
+
+      expect(mockApiClient.post).toHaveBeenCalledWith('/meetings/1/participants/5/resend-wa', {});
     });
   });
 
@@ -247,7 +236,10 @@ describe('meetingService', () => {
 
       const result = await meetingService.downloadPdf(1);
 
-      expect(mockApiClient.get).toHaveBeenCalledWith('/meetings/1/report/pdf', { responseType: 'blob' });
+      expect(mockApiClient.get).toHaveBeenCalledWith('/meetings/1/report/pdf', {
+        responseType: 'blob',
+        headers: { Accept: 'application/pdf' },
+      });
       expect(result).toBeInstanceOf(Blob);
     });
   });
@@ -259,7 +251,10 @@ describe('meetingService', () => {
 
       const result = await meetingService.downloadExcel(1);
 
-      expect(mockApiClient.get).toHaveBeenCalledWith('/meetings/1/report/excel', { responseType: 'blob' });
+      expect(mockApiClient.get).toHaveBeenCalledWith('/meetings/1/report/excel', {
+        responseType: 'blob',
+        headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' },
+      });
       expect(result).toBeInstanceOf(Blob);
     });
   });

@@ -9,18 +9,38 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import React from 'react';
 import { useMeetingAttendance } from '../useMeetingAttendance';
 import { meetingService } from '../../services/meetingService';
+import type { Meeting } from '../../types/meeting.types';
 
 vi.mock('../../services/meetingService');
 
-const mockMeetingService = meetingService as typeof meetingService & {
-  getById: ReturnType<typeof vi.fn>;
-};
+const mockGetById = vi.mocked(meetingService.getById);
 
-const mockMeeting = {
+const mockMeeting: Meeting = {
   id: 1,
   title: 'Rapat Koordinasi',
+  agenda: null,
+  location: 'Aula',
+  started_at: '2025-02-15T08:00:00Z',
+  ended_at: '2025-02-15T12:00:00Z',
   status: 'ongoing',
+  geolocation_enabled: false,
+  latitude: null,
+  longitude: null,
+  geolocation_radius_meters: null,
+  qr_umum_url: 'https://example.com/qr-umum',
+  qr_umum_token: null,
+  schools: [],
+  participants: [],
   attendance_stats: { total: 10, present: 4, absent: 6, delegation: 1, walk_in: 0, percentage: 40 },
+  minutes: null,
+  photos: [],
+  invitation_blast_id: null,
+  reminder_blast_id: null,
+  reminder_scheduled_at: null,
+  created_by: 1,
+  created_by_name: 'Admin',
+  created_at: '2025-02-01T00:00:00Z',
+  updated_at: '2025-02-01T00:00:00Z',
 };
 
 function createWrapper() {
@@ -37,7 +57,7 @@ describe('useMeetingAttendance', () => {
   });
 
   it('should fetch meeting data for attendance', async () => {
-    mockMeetingService.getById = vi.fn().mockResolvedValueOnce(mockMeeting);
+    mockGetById.mockResolvedValueOnce(mockMeeting);
 
     const { result } = renderHook(() => useMeetingAttendance(1), { wrapper: createWrapper() });
 
@@ -45,20 +65,18 @@ describe('useMeetingAttendance', () => {
 
     expect(result.current.data?.attendance_stats.total).toBe(10);
     expect(result.current.data?.attendance_stats.present).toBe(4);
-    expect(mockMeetingService.getById).toHaveBeenCalledWith(1);
+    expect(mockGetById).toHaveBeenCalledWith(1);
   });
 
   it('should not fetch when meetingId is null', () => {
-    mockMeetingService.getById = vi.fn();
-
     const { result } = renderHook(() => useMeetingAttendance(null), { wrapper: createWrapper() });
 
     expect(result.current.isLoading).toBe(false);
-    expect(mockMeetingService.getById).not.toHaveBeenCalled();
+    expect(mockGetById).not.toHaveBeenCalled();
   });
 
   it('should use meeting-attendance query key', async () => {
-    mockMeetingService.getById = vi.fn().mockResolvedValueOnce(mockMeeting);
+    mockGetById.mockResolvedValueOnce(mockMeeting);
 
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
@@ -75,7 +93,7 @@ describe('useMeetingAttendance', () => {
   });
 
   it('should set isError on failure', async () => {
-    mockMeetingService.getById = vi.fn().mockRejectedValueOnce(new Error('Server error'));
+    mockGetById.mockRejectedValueOnce(new Error('Server error'));
 
     const { result } = renderHook(() => useMeetingAttendance(1), { wrapper: createWrapper() });
 

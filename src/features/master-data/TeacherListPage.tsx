@@ -20,8 +20,7 @@ import {
 import { Plus, Search, Edit, BadgeCheck, Archive, FileSpreadsheet, Download, Trash2, UserCheck, UserMinus, Loader2, Wand2, Check, X, ImagePlus, KeyRound, AlertTriangle, Fingerprint, RefreshCw, MoreHorizontal, ChevronDown, SlidersHorizontal, FilterX, Users } from "lucide-react"
 import { Checkbox } from "@/components/ui/checkbox"
 import { toast } from "sonner"
-import { useState, useMemo, useEffect } from "react"
-import { useDebounce } from "@/hooks/useDebounce"
+import { useState } from "react"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -29,270 +28,89 @@ import SoftPageHeader from "@/components/ui/SoftPageHeader"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog"
 import { Label } from "@/components/ui/label"
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
+import { useMutation } from "@tanstack/react-query"
 import { teacherApi, schoolApi } from "@/lib/api"
 import ExcelImportModal from "./components/ExcelImportModal"
 import TeacherPhotoUpload from "./components/TeacherPhotoUpload"
 import KtaCard from "./components/KtaCard"
 import ImportPreviewModal from "./components/ImportPreviewModal"
 import * as XLSX from "xlsx-js-style"
-
-interface Teacher {
-  id: number
-  nuptk?: string
-  nip?: string
-  nomor_induk_maarif?: string
-  nama: string
-  status?: string
-  mapel?: string
-  unit_kerja?: string
-  phone_number?: string
-  is_certified?: boolean
-  is_active: boolean
-  pdpkpnu?: string
-  provinsi?: string
-  kabupaten?: string
-  kecamatan?: string
-  kelurahan?: string
-  tempat_lahir?: string
-  tanggal_lahir?: string
-  tmt?: string
-  pendidikan_terakhir?: string
-  photoId?: string
-  school_id?: number
-  jenis_kelamin?: string
-  email?: string
-}
+import { Teacher, UNIQUE_KECAMATAN, useTeacherList } from "./hooks/useTeacherList"
 
 export default function TeacherListPage() {
-  const queryClient = useQueryClient()
-  const [searchTerm, setSearchTerm] = useState("")
-  const debouncedSearchTerm = useDebounce(searchTerm, 500)
-  const [filterKecamatan, setFilterKecamatan] = useState("all")
-  const [filterSchool, setFilterSchool] = useState("all")
-  const [filterStatus, setFilterStatus] = useState("all")
-
-  // List of kecamatan in Cilacap
-  const uniqueKecamatan = [
-    "Adipala", "Dayeuhluhur", "Kedungreja", "Nusawungu",
-    "Bantarsari", "Gandrungmangu", "Kesugihan", "Patimuan",
-    "Binangun", "Jeruklegi", "Kroya", "Pelumutan",
-    "Cilacap Selatan", "Kampung Laut", "Majenang", "Sampang",
-    "Cilacap Tengah", "Karangpucung", "Maos", "Sidareja",
-    "Cilacap Utara", "Kawunganten", "Wanareja"
-  ]
-
-  const [activeFilter, setActiveFilter] = useState("active") // active, inactive, all
-  const [currentPage, setCurrentPage] = useState(1)
-  const itemsPerPage = 20
-
-  const [user] = useState<any>(() => {
-    const u = localStorage.getItem("user_data")
-    try {
-      return u ? JSON.parse(u) : null
-    } catch (e) {
-      return null
-    }
-  })
-  const isOperator = user?.role === "operator"
-  const isSuperAdmin = user?.role === "super_admin" || user?.role === "admin_yayasan"
-  const canEdit = true // semua role (operator, admin_yayasan, super_admin) dapat edit & delete data guru
-
-  // Fetch schools for filter
-  const { data: schoolsData } = useQuery({
-    queryKey: ['schools-autocomplete'],
-    queryFn: () => schoolApi.list(),
-    enabled: isSuperAdmin // Only super admin needs to filter by school
-  })
-
-  // 🔥 REST API QUERY
-  const { data: teachersData, isLoading } = useQuery({
-    queryKey: ['teachers', currentPage, debouncedSearchTerm, filterKecamatan, filterSchool, filterStatus, activeFilter],
-    queryFn: () => teacherApi.list({
-      page: currentPage,
-      per_page: itemsPerPage,
-      search: debouncedSearchTerm || undefined,
-      kecamatan: filterKecamatan === "all" ? undefined : filterKecamatan,
-      school_id: filterSchool === "all" ? undefined : filterSchool,
-      status: filterStatus === "all" ? undefined : filterStatus,
-      is_active: activeFilter === "all" ? undefined : (activeFilter === "active" ? 1 : 0)
-    })
-  })
-
-  const teachers = teachersData?.data || []
-  const totalPages = teachersData?.last_page || 1
-
-  // Mutations
-  const deleteMutation = useMutation({
-    mutationFn: (id: number) => teacherApi.delete(id),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teachers'] })
-      toast.success("Guru berhasil dihapus")
-    }
-  })
-
-  const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: number, data: any }) => teacherApi.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['teachers'] })
-      toast.success("Data guru berhasil diperbarui")
-    }
-  })
-
-  // Selection
-  const [selectedTeacherIds, setSelectedTeacherIds] = useState<Set<number>>(new Set())
-  const toggleSelection = (id: number) => {
-      const newSet = new Set(selectedTeacherIds)
-      if (newSet.has(id)) newSet.delete(id)
-      else newSet.add(id)
-      setSelectedTeacherIds(newSet)
-  }
-
-  // Modal States
-  const [isAddOpen, setIsAddOpen] = useState(false)
-  const [isEditMode, setIsEditMode] = useState(false)
-  const [formData, setFormData] = useState<Partial<Teacher>>({})
-  const [isImportModalOpen, setIsImportModalOpen] = useState(false)
-  const [isDeleteAllOpen, setIsDeleteAllOpen] = useState(false)
-  const [isExporting, setIsExporting] = useState(false)
-  const [isDeduplicateOpen, setIsDeduplicateOpen] = useState(false)
-  const [dryRunResult, setDryRunResult] = useState<any>(null)
-  const [manualSelections, setManualSelections] = useState<any[]>([])
-  const [confirmDelete, setConfirmDelete] = useState<Teacher | null>(null)
-  
-  // Import Preview States
-  const [previews, setPreviews] = useState<any[]>([])
-  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false)
-  const [isCommitting, setIsCommitting] = useState(false)
-
-  // Account Generation States
-  const [isGenerateOpen, setIsGenerateOpen] = useState(false)
-  const [isGenerating, setIsGenerating] = useState(false)
-  const [generateResult, setGenerateResult] = useState<any[]>([])
-
-  // NIM Generation States
-  const [isGenerateNimOpen, setIsGenerateNimOpen] = useState(false)
-  const [isGeneratingNim, setIsGeneratingNim] = useState(false)
-  const [generateNimResult, setGenerateNimResult] = useState<any[]>([])
-  const [nimPreviewList, setNimPreviewList] = useState<any[]>([])
-  const [isLoadingNimPreview, setIsLoadingNimPreview] = useState(false)
-
-  const handleGenerateAccounts = async () => {
-    setIsGenerating(true)
-    try {
-        const teacherIds = selectedTeacherIds.size > 0 ? Array.from(selectedTeacherIds) : undefined
-        const res = await teacherApi.generateAccounts(teacherIds)
-        setGenerateResult(res.accounts || [])
-        toast.success(`Berhasil generate ${res.accounts?.length || 0} akun guru.`)
-        queryClient.invalidateQueries({ queryKey: ["teachers"] })
-    } catch (err: any) {
-        toast.error("Gagal generate akun: " + (err.response?.data?.message || err.message))
-    } finally {
-        setIsGenerating(false)
-    }
-  }
-
-  const handleOpenGenerateNim = async () => {
-    setGenerateNimResult([])
-    setNimPreviewList([])
-    setIsGenerateNimOpen(true)
-    // Load preview: guru yang akan di-assign NIM
-    setIsLoadingNimPreview(true)
-    try {
-      const res = await teacherApi.previewBulkNim(
-        selectedTeacherIds.size > 0 ? Array.from(selectedTeacherIds) : undefined
-      )
-      setNimPreviewList(res.teachers || [])
-    } catch {
-      // fallback: tidak tampilkan preview, tetap bisa generate
-    } finally {
-      setIsLoadingNimPreview(false)
-    }
-  }
-
-  const handleGenerateNim = async () => {
-    setIsGeneratingNim(true)
-    try {
-        const teacherIds = selectedTeacherIds.size > 0 ? Array.from(selectedTeacherIds) : undefined
-        const res = await teacherApi.bulkGenerateNim(teacherIds)
-        if (res.success === false) {
-          toast.error(res.message)
-          setIsGenerateNimOpen(false)
-          return
-        }
-        setGenerateNimResult(res.results || [])
-        toast.success(res.message || `Berhasil generate ${res.results?.length || 0} NIM baru.`)
-        queryClient.invalidateQueries({ queryKey: ["teachers"] })
-        setSelectedTeacherIds(new Set())
-    } catch (err: any) {
-        toast.error("Gagal generate NIM: " + (err.response?.data?.message || err.message))
-    } finally {
-        setIsGeneratingNim(false)
-    }
-  }
-
-  const openAdd = () => {
-    setIsEditMode(false)
-    setFormData({ is_active: true, status: 'GTY' })
-    setIsAddOpen(true)
-  }
-
-  const openEdit = (teacher: Teacher) => {
-    setIsEditMode(true)
-    setFormData(teacher)
-    setIsAddOpen(true)
-  }
-
-  const handleSave = async () => {
-    if (!formData.nama) { toast.error("Nama wajib diisi!"); return }
-    try {
-      // Only send fields that the backend validates, and convert empty strings to null
-      const payload: Record<string, any> = {
-        nama: formData.nama || null,
-        nuptk: formData.nuptk || null,
-        nip: formData.nip || null,
-        nomor_induk_maarif: formData.nomor_induk_maarif || null,
-        jenis_kelamin: formData.jenis_kelamin || null,
-        tempat_lahir: formData.tempat_lahir || null,
-        tanggal_lahir: formData.tanggal_lahir || null,
-        pendidikan_terakhir: formData.pendidikan_terakhir || null,
-        mapel: formData.mapel || null,
-        unit_kerja: formData.unit_kerja || null,
-        status: formData.status || null,
-        phone_number: formData.phone_number || null,
-        email: formData.email || null,
-        tmt: formData.tmt || null,
-        is_certified: formData.is_certified ?? false,
-        is_active: formData.is_active ?? true,
-        pdpkpnu: formData.pdpkpnu || null,
-        kecamatan: formData.kecamatan || null,
-        kelurahan: formData.kelurahan || null,
-        photo_id: formData.photoId || null,
-      }
-
-      if (isEditMode && formData.id) {
-        await updateMutation.mutateAsync({ id: formData.id, data: payload })
-      } else {
-        await teacherApi.create(payload)
-        queryClient.invalidateQueries({ queryKey: ['teachers'] })
-        toast.success("Berhasil menambah guru")
-      }
-      setIsAddOpen(false)
-    } catch (e: any) {
-      let errorMsg = e.message;
-      if (e.response?.data) {
-        if (e.response.data.errors) {
-          const firstError = Object.values(e.response.data.errors)[0] as string[];
-          errorMsg = firstError[0];
-        } else if (e.response.data.message) {
-          errorMsg = e.response.data.message;
-        } else if (e.response.data.error) {
-          errorMsg = e.response.data.error;
-        }
-      }
-      toast.error("Gagal menyimpan: " + errorMsg)
-    }
-  }
+  const uniqueKecamatan = [...UNIQUE_KECAMATAN]
+  const {
+    queryClient,
+    debouncedSearchTerm,
+    searchTerm,
+    setSearchTerm,
+    filterKecamatan,
+    setFilterKecamatan,
+    filterSchool,
+    setFilterSchool,
+    filterStatus,
+    setFilterStatus,
+    activeFilter,
+    setActiveFilter,
+    currentPage,
+    setCurrentPage,
+    itemsPerPage,
+    isOperator,
+    isSuperAdmin,
+    canEdit,
+    schoolsData,
+    teachersData,
+    teachers,
+    totalPages,
+    isLoading,
+    deleteMutation,
+    updateMutation,
+    selectedTeacherIds,
+    setSelectedTeacherIds,
+    toggleSelection,
+    isAddOpen,
+    setIsAddOpen,
+    isEditMode,
+    setIsEditMode,
+    formData,
+    setFormData,
+    isImportModalOpen,
+    setIsImportModalOpen,
+    isDeleteAllOpen,
+    setIsDeleteAllOpen,
+    isExporting,
+    setIsExporting,
+    isDeduplicateOpen,
+    setIsDeduplicateOpen,
+    dryRunResult,
+    setDryRunResult,
+    manualSelections,
+    setManualSelections,
+    confirmDelete,
+    setConfirmDelete,
+    previews,
+    setPreviews,
+    isPreviewModalOpen,
+    setIsPreviewModalOpen,
+    isCommitting,
+    setIsCommitting,
+    isGenerateOpen,
+    setIsGenerateOpen,
+    isGenerating,
+    generateResult,
+    isGenerateNimOpen,
+    setIsGenerateNimOpen,
+    isGeneratingNim,
+    generateNimResult,
+    nimPreviewList,
+    isLoadingNimPreview,
+    handleGenerateAccounts,
+    handleOpenGenerateNim,
+    handleGenerateNim,
+    openAdd,
+    openEdit,
+    handleSave,
+  } = useTeacherList()
 
   // ── Export Excel (client-side) — satu sheet per kecamatan ──
   const handleExportExcel = async () => {

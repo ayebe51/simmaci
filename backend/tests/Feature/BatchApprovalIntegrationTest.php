@@ -391,13 +391,15 @@ class BatchApprovalIntegrationTest extends TestCase
         Cache::put("dashboard:stats:operator:{$this->school->id}", ['data' => 'cached'], 60);
 
         // The request should succeed even with Redis "unavailable"
-        Log::shouldReceive('warning')->atLeast()->once();
+        Log::spy();
 
         $response = $this->actingAs($this->admin, 'sanctum')
             ->patchJson('/api/sk-documents/batch-status', [
                 'ids' => [$sk->id],
                 'status' => 'approved',
             ]);
+
+        Log::shouldHaveReceived('warning')->atLeast()->once();
 
         // Request should complete successfully without error
         $response->assertOk();

@@ -582,11 +582,11 @@ class TeacherImportCommitHardeningP1Test extends TestCase
             'unit_kerja'         => $this->schoolB->nama,
         ]);
 
-        $controller = app(\App\Http\Controllers\Api\TeacherController::class);
-        $method = new \ReflectionMethod($controller, 'resolveCommitLockTargets');
+        $service = app(\App\Services\TeacherImportCommitService::class);
+        $method = new \ReflectionMethod($service, 'resolveCommitLockTargets');
         $method->setAccessible(true);
 
-        $targets = $method->invoke($controller, [
+        $targets = $method->invoke($service, [
             [
                 'action'    => 'UPDATE',
                 'target_id' => $teacherB->id,
@@ -667,12 +667,12 @@ class TeacherImportCommitHardeningP1Test extends TestCase
 
     public function test_va01_and_va03_exception_classification_helpers_detect_23505_and_55p03(): void
     {
-        $controller = app(\App\Http\Controllers\Api\TeacherController::class);
+        $service = app(\App\Services\TeacherImportCommitService::class);
 
-        $isUnique = new \ReflectionMethod($controller, 'isUniqueConstraintViolation');
+        $isUnique = new \ReflectionMethod($service, 'isUniqueConstraintViolation');
         $isUnique->setAccessible(true);
 
-        $isLockTimeout = new \ReflectionMethod($controller, 'isLockTimeoutException');
+        $isLockTimeout = new \ReflectionMethod($service, 'isLockTimeoutException');
         $isLockTimeout->setAccessible(true);
 
         $pdo23505 = new \PDOException('duplicate key value violates unique constraint');
@@ -680,19 +680,19 @@ class TeacherImportCommitHardeningP1Test extends TestCase
         $q23505 = new \Illuminate\Database\QueryException('pgsql', 'insert into teachers ...', [], $pdo23505);
         $u23505 = new \Illuminate\Database\UniqueConstraintViolationException('pgsql', 'insert into teachers ...', [], $pdo23505);
 
-        $this->assertTrue($isUnique->invoke($controller, $u23505));
-        $this->assertTrue($isUnique->invoke($controller, $q23505));
-        $this->assertTrue($isUnique->invoke($controller, $pdo23505));
-        $this->assertFalse($isUnique->invoke($controller, new \RuntimeException('other')));
+        $this->assertTrue($isUnique->invoke($service, $u23505));
+        $this->assertTrue($isUnique->invoke($service, $q23505));
+        $this->assertTrue($isUnique->invoke($service, $pdo23505));
+        $this->assertFalse($isUnique->invoke($service, new \RuntimeException('other')));
 
         $pdo55p03 = new \PDOException('canceling statement due to lock timeout');
         $pdo55p03->errorInfo = ['55P03', 7, 'lock timeout'];
         $q55p03 = new \Illuminate\Database\QueryException('pgsql', 'SELECT pg_advisory_xact_lock($1)', [], $pdo55p03);
 
-        $this->assertTrue($isLockTimeout->invoke($controller, new \Illuminate\Contracts\Cache\LockTimeoutException()));
-        $this->assertTrue($isLockTimeout->invoke($controller, $q55p03));
-        $this->assertTrue($isLockTimeout->invoke($controller, $pdo55p03));
-        $this->assertFalse($isLockTimeout->invoke($controller, $u23505));
+        $this->assertTrue($isLockTimeout->invoke($service, new \Illuminate\Contracts\Cache\LockTimeoutException()));
+        $this->assertTrue($isLockTimeout->invoke($service, $q55p03));
+        $this->assertTrue($isLockTimeout->invoke($service, $pdo55p03));
+        $this->assertFalse($isLockTimeout->invoke($service, $u23505));
     }
 }
 

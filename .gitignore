@@ -32,6 +32,10 @@ test_env.php
 check-headers.cjs
 security-remediation/
 scratch/
+build*.log
+build*.txt
+*.bak
+*.bundle
 
 # WhatsApp session data & operational SQLite databases
 gowa_data/

@@ -14,9 +14,14 @@ use Illuminate\Support\Facades\Log;
 
 class TeacherImportCommitService
 {
+    private NormalizationService $normalizationService;
+
     public function __construct(
         protected StrictDateValidationService $strictDateValidationService,
-    ) {}
+        ?NormalizationService $normalizationService = null,
+    ) {
+        $this->normalizationService = $normalizationService ?? app(NormalizationService::class);
+    }
 
     /**
      * Commit verified teacher import rows with canonical Cache locks, PostgreSQL
@@ -88,6 +93,12 @@ class TeacherImportCommitService
                         $payload = $row['payload'] ?? [];
                         $action = $row['action'] ?? 'INSERT';
                         $targetId = $row['target_id'] ?? null;
+
+                        if (array_key_exists('nuptk', $payload)) {
+                            $payload['nuptk'] = $this->normalizationService->normalizeNuptk(
+                                $payload['nuptk'] !== null ? (string) $payload['nuptk'] : null
+                            );
+                        }
 
                         if (! empty($normalizedByIndex[$idx])) {
                             foreach ($normalizedByIndex[$idx] as $dateKey => $isoDate) {
@@ -340,7 +351,9 @@ class TeacherImportCommitService
             if ($nim !== '') {
                 $nims[$nim] = $nim;
             }
-            $nuptk = isset($payload['nuptk']) ? trim((string) $payload['nuptk']) : '';
+            $nuptk = isset($payload['nuptk'])
+                ? ($this->normalizationService->normalizeNuptk((string) $payload['nuptk']) ?? '')
+                : '';
             if ($nuptk !== '') {
                 $nuptks[$nuptk] = $nuptk;
             }

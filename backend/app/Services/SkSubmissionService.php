@@ -154,8 +154,10 @@ class SkSubmissionService
                 $teacher = Teacher::where('id', $data['teacher_id'])->where('school_id', $schoolId)->first();
             }
 
-            if (!$teacher && !empty($data['nuptk'])) {
-                $teacher = Teacher::where('nuptk', $data['nuptk'])->first();
+            $normalizedNuptk = $this->normalizationService->normalizeNuptk($data['nuptk'] ?? null);
+
+            if (!$teacher && !empty($normalizedNuptk)) {
+                $teacher = Teacher::where('nuptk', $normalizedNuptk)->first();
             } elseif (!$teacher && !empty($data['nip'])) {
                 $teacher = Teacher::where('nip', $data['nip'])->first();
             } elseif (!$teacher) {
@@ -178,7 +180,7 @@ class SkSubmissionService
 
             $teacherData = [
                 'nama' => trim($data['nama']),
-                'nuptk' => !empty($data['nuptk']) ? trim($data['nuptk']) : null,
+                'nuptk' => $normalizedNuptk,
                 'nip' => !empty($data['nip']) ? trim($data['nip']) : null,
                 'unit_kerja' => trim($data['unit_kerja']),
                 'school_id' => $schoolId,
@@ -636,6 +638,10 @@ class SkSubmissionService
                         }
                         $teacherData[$dateField] = $parsed;
                     }
+                }
+
+                if (isset($teacherData['nuptk'])) {
+                    $teacherData['nuptk'] = $this->normalizationService->normalizeNuptk((string) $teacherData['nuptk']);
                 }
 
                 if (!empty($teacherData['tempat_lahir'])) {

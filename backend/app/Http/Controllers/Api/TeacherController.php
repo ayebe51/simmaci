@@ -128,6 +128,10 @@ class TeacherController extends Controller
             $data['nomor_induk_maarif'] = $this->normalizationService->normalizeNim($data['nomor_induk_maarif']);
         }
 
+        if (array_key_exists('nuptk', $data)) {
+            $data['nuptk'] = $this->normalizationService->normalizeNuptk($data['nuptk']);
+        }
+
         // Normalize unit_kerja if present
         $originalUnitKerja = $data['unit_kerja'] ?? null;
         if (isset($data['unit_kerja'])) {
@@ -221,6 +225,17 @@ class TeacherController extends Controller
                 $normalizationChanges['nomor_induk_maarif'] = [
                     'original'   => $originalNim,
                     'normalized' => $data['nomor_induk_maarif'],
+                ];
+            }
+        }
+
+        if (array_key_exists('nuptk', $data)) {
+            $originalNuptk = $data['nuptk'];
+            $data['nuptk'] = $this->normalizationService->normalizeNuptk($data['nuptk']);
+            if ($originalNuptk !== $data['nuptk']) {
+                $normalizationChanges['nuptk'] = [
+                    'original'   => $originalNuptk,
+                    'normalized' => $data['nuptk'],
                 ];
             }
         }

@@ -167,8 +167,51 @@ class Phase2SecurityHardeningTest extends TestCase
         $this->assertNull($svc->normalizeNuptk(null));
         $this->assertNull($svc->normalizeNuptk(''));
         $this->assertNull($svc->normalizeNuptk("   \t  "));
+        $this->assertNull($svc->normalizeNuptk('-'));
+        $this->assertNull($svc->normalizeNuptk('_'));
+        $this->assertNull($svc->normalizeNuptk('0'));
+        $this->assertNull($svc->normalizeNuptk('0000'));
         $this->assertSame('1234567890123456', $svc->normalizeNuptk("  '1234-5678 9012.3456  "));
         $this->assertSame('ABC123', $svc->normalizeNuptk('  ABC123  '));
+    }
+
+    #[Test]
+    public function teacher_store_and_import_commit_convert_placeholder_nuptk_to_null(): void
+    {
+        $school = School::factory()->create();
+        $operator = User::factory()->create([
+            'role' => 'operator',
+            'school_id' => $school->id,
+            'is_active' => true,
+        ]);
+
+        $resp = $this->actingAs($operator, 'sanctum')
+            ->postJson('/api/teachers', [
+                'nama' => 'Guru Placeholder Nuptk',
+                'nuptk' => '-',
+            ]);
+        $resp->assertStatus(201);
+        $this->assertDatabaseHas('teachers', [
+            'nama' => 'GURU PLACEHOLDER NUPTK',
+            'nuptk' => null,
+        ]);
+
+        $commitResp = $this->actingAs($operator, 'sanctum')
+            ->postJson('/api/teachers/import/commit', [
+                'teachers' => [[
+                    'action' => 'INSERT',
+                    'payload' => [
+                        'nama' => 'Guru Commit Placeholder',
+                        'school_id' => $school->id,
+                        'nuptk' => '0',
+                    ],
+                ]],
+            ]);
+        $commitResp->assertStatus(200);
+        $this->assertDatabaseHas('teachers', [
+            'nama' => 'Guru Commit Placeholder',
+            'nuptk' => null,
+        ]);
     }
 
     #[Test]

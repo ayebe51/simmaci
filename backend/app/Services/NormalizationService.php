@@ -1167,8 +1167,11 @@ class NormalizationService
             return null;
         }
 
-        $withoutSeparators = preg_replace('/[\s.\-]+/', '', $trimmed) ?? $trimmed;
+        $withoutSeparators = preg_replace('/[\s._\-]+/', '', $trimmed) ?? $trimmed;
+        if ($withoutSeparators === '' || preg_match('/^0+$/', $withoutSeparators)) {
+            return null;
+        }
 
-        return $withoutSeparators !== '' ? $withoutSeparators : null;
+        return $withoutSeparators;
     }
 }

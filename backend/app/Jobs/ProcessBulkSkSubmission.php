@@ -207,6 +207,10 @@ class ProcessBulkSkSubmission implements ShouldQueue
                     }
                 }
 
+                if (isset($teacherData['nuptk'])) {
+                    $teacherData['nuptk'] = $normalizationService->normalizeNuptk((string) $teacherData['nuptk']);
+                }
+
                 // Normalize tempat_lahir to Title Case
                 if (!empty($teacherData['tempat_lahir'])) {
                     $teacherData['tempat_lahir'] = $normalizationService->normalizePlaceOfBirth($teacherData['tempat_lahir']);

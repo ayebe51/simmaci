@@ -49,7 +49,12 @@ class AuthService extends BaseService
             $user->tokens()->delete();
         }
 
-        $token = $user->createToken('auth-token')->plainTextToken;
+        $ttlMinutes = $user->hasGlobalTenantAccess()
+            ? (int) config('sanctum.privileged_expiration', 480)
+            : (int) config('sanctum.expiration', 1440);
+        $expiresAt = now()->addMinutes(max(1, $ttlMinutes));
+
+        $token = $user->createToken('auth-token', ['*'], $expiresAt)->plainTextToken;
 
         $logCallback = fn () => ActivityLog::log(
             description: "User {$user->name} logged in from {$ip}",
@@ -68,6 +73,7 @@ class AuthService extends BaseService
         return [
             'user' => $this->formatUserResponse($user),
             'token' => $token,
+            'expiresAt' => $expiresAt->toIso8601String(),
         ];
     }
 

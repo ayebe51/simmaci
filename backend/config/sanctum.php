@@ -38,16 +38,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Expiration Minutes
+    | Expiration Minutes (DEC-02)
     |--------------------------------------------------------------------------
     |
-    | This value controls the number of minutes until an issued token will be
-    | considered expired. This will override any values set in the token's
-    | "expires_at" attribute, but first-party sessions are not affected.
+    | Default PAT lifetime for operator accounts (1440 min / 24 hours).
+    | Privileged accounts (super_admin, admin_yayasan) use privileged_expiration
+    | (480 min / 8 hours) enforced in AuthService::login().
     |
     */
 
-    'expiration' => null,
+    'expiration' => (int) env('SANCTUM_EXPIRATION', 1440),
+
+    'privileged_expiration' => (int) env('SANCTUM_PRIVILEGED_EXPIRATION', 480),
 
     /*
     |--------------------------------------------------------------------------

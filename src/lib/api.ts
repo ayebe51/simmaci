@@ -108,6 +108,9 @@ apiClient.interceptors.response.use(
       if (typeof window !== 'undefined' && !window.location.pathname.startsWith('/login')) {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
+        import('sonner').then(({ toast }) => {
+          toast.error('Sesi Anda telah berakhir. Silakan login kembali.', { id: 'session-expired', duration: 4000 });
+        });
         window.location.href = '/login';
       }
       return Promise.reject(error);

@@ -108,6 +108,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Filament Admin Panel Toggle (DEC-01)
+    |--------------------------------------------------------------------------
+    | Disabled by default in production because all operational UI runs via
+    | the React SPA. Can be explicitly toggled via FILAMENT_ADMIN_ENABLED.
+    */
+    'filament_admin_enabled' => filter_var(
+        env('FILAMENT_ADMIN_ENABLED', env('APP_ENV', 'production') !== 'production'),
+        FILTER_VALIDATE_BOOLEAN
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
     | Maintenance Mode Driver
     |--------------------------------------------------------------------------
     */

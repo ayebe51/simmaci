@@ -10,6 +10,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Performance benchmark assertions for critical API endpoints.
  *
@@ -22,10 +24,9 @@ use Tests\TestCase;
  * The actual production targets are stricter (3s, 500ms, 2s respectively).
  * Test environment overhead (SQLite, no connection pooling, no Redis) means
  * we validate the algorithmic efficiency rather than absolute wall-clock time.
- *
- * @group performance-optimization
- * @group performance-benchmarks
  */
+#[Group('performance-optimization')]
+#[Group('performance-benchmarks')]
 class PerformanceBenchmarkTest extends TestCase
 {
     use RefreshDatabase;
@@ -57,9 +58,8 @@ class PerformanceBenchmarkTest extends TestCase
      * are slower due to lack of connection pooling and indexes on fresh DB.
      *
      * **Validates: Requirement 1.1**
-     *
-     * @test
      */
+    #[Test]
     public function batch_approval_of_50_documents_completes_within_3_seconds(): void
     {
         // Arrange: Create 50 SK documents with teachers (setup time not measured)
@@ -117,9 +117,8 @@ class PerformanceBenchmarkTest extends TestCase
      * the 95th percentile response time is within acceptable bounds.
      *
      * **Validates: Requirement 2.1**
-     *
-     * @test
      */
+    #[Test]
     public function sk_list_with_filters_responds_within_500ms_at_p95(): void
     {
         // Arrange: Create a dataset of SK documents for the operator's school
@@ -206,9 +205,8 @@ class PerformanceBenchmarkTest extends TestCase
      * then measures the dashboard stats endpoint response time.
      *
      * **Validates: Requirement 10.1**
-     *
-     * @test
      */
+    #[Test]
     public function dashboard_stats_responds_within_2_seconds_for_super_admin(): void
     {
         // Arrange: Create multiple schools with SK documents to simulate real load
@@ -271,9 +269,8 @@ class PerformanceBenchmarkTest extends TestCase
      * The second call should be faster than the first (cache hit vs cache miss).
      *
      * **Validates: Requirement 10.1**
-     *
-     * @test
      */
+    #[Test]
     public function dashboard_stats_with_warm_cache_responds_faster(): void
     {
         // Arrange: Create some data

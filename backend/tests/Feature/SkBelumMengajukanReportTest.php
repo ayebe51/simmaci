@@ -8,6 +8,8 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Feature Tests for GET /api/reports/sk-belum-mengajukan
  *
@@ -15,9 +17,8 @@ use Tests\TestCase;
  * and data correctness for the SK Belum Mengajukan report endpoint.
  *
  * Requirements: 1.1, 1.3, 1.4, 2.1, 2.2, 2.3, 2.4
- *
- * @group sk-report-missing-submissions
  */
+#[Group('sk-report-missing-submissions')]
 class SkBelumMengajukanReportTest extends TestCase
 {
     use RefreshDatabase;
@@ -28,9 +29,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: super_admin gets 200 with correct response structure
      *
      * Validates: Requirements 1.1, 1.3
-     *
-     * @test
      */
+    #[Test]
     public function super_admin_gets_200_with_correct_response_structure(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -57,9 +57,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: admin_yayasan gets 200
      *
      * Validates: Requirements 1.1
-     *
-     * @test
      */
+    #[Test]
     public function admin_yayasan_gets_200(): void
     {
         $user = User::factory()->create(['role' => 'admin_yayasan']);
@@ -74,9 +73,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: operator gets 403
      *
      * Validates: Requirements 1.4
-     *
-     * @test
      */
+    #[Test]
     public function operator_gets_403(): void
     {
         $school = School::factory()->create();
@@ -98,9 +96,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: only jam'iyyah schools without SK appear in results
      *
      * Validates: Requirements 1.1
-     *
-     * @test
      */
+    #[Test]
     public function only_jamiyyah_schools_without_sk_appear_in_results(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -136,9 +133,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: schools WITH SK submissions do NOT appear
      *
      * Validates: Requirements 1.1
-     *
-     * @test
      */
+    #[Test]
     public function schools_with_sk_submissions_do_not_appear(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -166,9 +162,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: non-jam'iyyah schools do NOT appear
      *
      * Validates: Requirements 1.1
-     *
-     * @test
      */
+    #[Test]
     public function non_jamiyyah_schools_do_not_appear(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -209,9 +204,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: jenjang filter narrows results correctly
      *
      * Validates: Requirements 2.1
-     *
-     * @test
      */
+    #[Test]
     public function jenjang_filter_narrows_results_correctly(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -246,9 +240,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: kecamatan filter narrows results correctly
      *
      * Validates: Requirements 2.2
-     *
-     * @test
      */
+    #[Test]
     public function kecamatan_filter_narrows_results_correctly(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -278,9 +271,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: search filter matches nama and NPSN (case-insensitive)
      *
      * Validates: Requirements 2.3
-     *
-     * @test
      */
+    #[Test]
     public function search_filter_matches_nama_and_npsn_case_insensitive(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -328,9 +320,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: period filter (start_date/end_date) correctly determines "belum mengajukan"
      *
      * Validates: Requirements 2.4
-     *
-     * @test
      */
+    #[Test]
     public function period_filter_correctly_determines_belum_mengajukan(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -394,9 +385,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: soft-deleted schools are excluded
      *
      * Validates: Requirements 1.1
-     *
-     * @test
      */
+    #[Test]
     public function soft_deleted_schools_are_excluded(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -430,9 +420,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: total count matches data array length
      *
      * Validates: Requirements 1.3
-     *
-     * @test
      */
+    #[Test]
     public function total_count_matches_data_array_length(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -472,9 +461,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: export returns downloadable .xlsx file
      *
      * Validates: Requirements 3.1
-     *
-     * @test
      */
+    #[Test]
     public function export_returns_downloadable_xlsx_file(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -503,9 +491,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: export returns correct Content-Type header
      *
      * Validates: Requirements 3.1
-     *
-     * @test
      */
+    #[Test]
     public function export_returns_correct_content_type_header(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -529,9 +516,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: export respects active filters
      *
      * Validates: Requirements 3.1
-     *
-     * @test
      */
+    #[Test]
     public function export_respects_active_filters(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -568,9 +554,8 @@ class SkBelumMengajukanReportTest extends TestCase
      * Test: export returns 403 for operator role
      *
      * Validates: Requirements 3.4
-     *
-     * @test
      */
+    #[Test]
     public function export_returns_403_for_operator_role(): void
     {
         $school = School::factory()->create();

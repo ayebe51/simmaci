@@ -10,6 +10,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 4: NIM enrichment correctness via SQL
  *
@@ -21,9 +23,8 @@ use Tests\TestCase;
  * **Validates: Requirements 2.2**
  *
  * Feature: performance-optimization, Property 4: NIM enrichment correctness via SQL
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class NimEnrichmentPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -36,10 +37,9 @@ class NimEnrichmentPropertyTest extends TestCase
      * Run 100 iterations.
      *
      * **Validates: Requirements 2.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_nim_enrichment_correctness_via_sql(): void
     {
         $faker = Faker::create('id_ID');
@@ -126,10 +126,9 @@ class NimEnrichmentPropertyTest extends TestCase
      * enrich the SK document's NIM.
      *
      * **Validates: Requirements 2.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_nim_enrichment_is_scoped_to_same_school(): void
     {
         $faker = Faker::create('id_ID');

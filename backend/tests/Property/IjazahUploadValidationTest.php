@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property-Based Tests for Ijazah Upload Feature
  *
@@ -21,9 +22,8 @@ use Tests\TestCase;
  *   Property 8:  Update tanpa ijazah_url tidak mengubah nilai tersimpan
  *   Property 11: Validasi backend PDF bersifat universal
  *   Property 12: Validasi panjang ijazah_url di backend
- *
- * @group sk-ijazah-upload
  */
+#[Group('sk-ijazah-upload')]
 class IjazahUploadValidationTest extends TestCase
 {
     use RefreshDatabase;

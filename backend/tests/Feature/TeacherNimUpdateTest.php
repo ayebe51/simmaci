@@ -212,8 +212,6 @@ class TeacherNimUpdateTest extends TestCase
      * Note: Inputs that contain ONLY separator characters (dots, hyphens, spaces)
      * alongside digits are now NORMALIZED before validation (e.g. "113.403.283" → "113403283").
      * Only inputs that remain non-numeric AFTER normalization are rejected.
-     *
-     * @dataProvider invalidNimFormatProvider
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('invalidNimFormatProvider')]
     public function test_non_numeric_nim_returns_422(string $invalidNim): void

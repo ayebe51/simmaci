@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 10: Pagination metadata invariant
  *
@@ -17,9 +19,8 @@ use Tests\TestCase;
  * fields, and the data array length SHALL be ≤ per_page.
  *
  * **Validates: Requirements 7.4**
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class SkListPaginationPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -79,10 +80,9 @@ class SkListPaginationPropertyTest extends TestCase
      * Run 100 iterations with randomized page sizes and data volumes.
      *
      * **Validates: Requirements 7.4**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_pagination_metadata_invariant_with_randomized_inputs(): void
     {
         $faker = Faker::create('id_ID');
@@ -164,10 +164,9 @@ class SkListPaginationPropertyTest extends TestCase
      * Run 100 iterations with randomized data volumes.
      *
      * **Validates: Requirements 7.4**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_default_per_page_is_25_when_not_specified(): void
     {
         $faker = Faker::create('id_ID');

@@ -7,6 +7,7 @@ use App\Models\Teacher;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property-Based Tests for NIM Generator Feature
  *
@@ -16,9 +17,8 @@ use Tests\TestCase;
  *   Property 1: NIM generate = gap-fill mulai dari 113403832, fallback MAX+1
  *   Property 3: Global uniqueness — no two teachers may share the same NIM
  *   Property 5: Format validation — non-numeric NIM rejected
- *
- * @group nim-generator
  */
+#[Group('nim-generator')]
 class NimGeneratorTest extends TestCase
 {
     use RefreshDatabase;

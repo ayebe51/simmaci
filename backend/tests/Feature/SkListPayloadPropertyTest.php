@@ -10,6 +10,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 9: Response payload contains only allowed fields
  *
@@ -21,9 +23,8 @@ use Tests\TestCase;
  * revision_data, archived_at, archived_by, archive_reason, rejection_reason, ijazah_url.
  *
  * **Validates: Requirements 7.1, 7.2**
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class SkListPayloadPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -67,10 +68,9 @@ class SkListPayloadPropertyTest extends TestCase
      * Run 100 iterations with randomized SK documents.
      *
      * **Validates: Requirements 7.1, 7.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_response_payload_contains_only_allowed_fields(): void
     {
         $faker = Faker::create('id_ID');
@@ -191,10 +191,9 @@ class SkListPayloadPropertyTest extends TestCase
      * non-null values, none of the excluded fields appear in the list response.
      *
      * **Validates: Requirements 7.1, 7.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_excluded_fields_never_leaked_with_fully_populated_documents(): void
     {
         $faker = Faker::create('id_ID');

@@ -8,6 +8,7 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
 /**
  * Tests for GET /api/verify/sk/{nomor} — public SK verification endpoint.
  *
@@ -50,11 +51,11 @@ class SkVerificationTest extends TestCase
     // ── Task 5.3 — Active SK returns 200 + is_expired: false ─
 
     /**
-     * @test
      * Validates: Requirements 5.3
      * An approved SK whose tanggal_penetapan is less than 1 year ago
      * must return HTTP 200 with is_expired = false.
      */
+    #[Test]
     public function test_approved_active_sk_returns_200_with_is_expired_false(): void
     {
         // tanggal_penetapan = 6 months ago → still within 1-year window
@@ -87,10 +88,10 @@ class SkVerificationTest extends TestCase
     }
 
     /**
-     * @test
      * Validates: Requirements 5.3
      * An SK with status 'active' (alternative casing) should also return 200 + is_expired: false.
      */
+    #[Test]
     public function test_active_status_sk_returns_200_with_is_expired_false(): void
     {
         $tanggal = Carbon::now()->subMonths(3)->toDateString();
@@ -117,11 +118,11 @@ class SkVerificationTest extends TestCase
     // ── Task 5.4 — Expired SK returns 200 + is_expired: true ─
 
     /**
-     * @test
      * Validates: Requirements 5.4
      * An approved SK whose tanggal_penetapan is more than 1 year ago
      * must return HTTP 200 with is_expired = true (not 404).
      */
+    #[Test]
     public function test_approved_expired_sk_returns_200_with_is_expired_true(): void
     {
         // tanggal_penetapan = 2 years ago → past the 1-year expiry
@@ -145,10 +146,10 @@ class SkVerificationTest extends TestCase
     }
 
     /**
-     * @test
      * Validates: Requirements 5.4
      * An SK whose tanggal_penetapan is exactly 1 year + 1 day ago must be expired.
      */
+    #[Test]
     public function test_sk_just_past_one_year_is_expired(): void
     {
         $tanggal = Carbon::now()->subYear()->subDay()->toDateString();
@@ -163,12 +164,12 @@ class SkVerificationTest extends TestCase
     }
 
     /**
-     * @test
      * Validates: Requirements 5.4
      * An SK whose tanggal_penetapan is exactly 1 year ago (boundary) should be expired
      * because now() > tanggal_penetapan + 1 year is false only when strictly equal.
      * We test 1 day before expiry to confirm it is NOT expired.
      */
+    #[Test]
     public function test_sk_one_day_before_expiry_is_not_expired(): void
     {
         // 1 year - 1 day ago → expires tomorrow → not yet expired
@@ -186,10 +187,10 @@ class SkVerificationTest extends TestCase
     // ── Task 5.5 — 404 for pending SK or non-existent nomor ──
 
     /**
-     * @test
      * Validates: Requirements 5.5
      * A non-existent nomor SK must return 404.
      */
+    #[Test]
     public function test_nonexistent_nomor_sk_returns_404(): void
     {
         $response = $this->getJson('/api/verify/sk/SK-DOES-NOT-EXIST-99999');
@@ -202,10 +203,10 @@ class SkVerificationTest extends TestCase
     }
 
     /**
-     * @test
      * Validates: Requirements 5.5
      * An SK with status 'pending' must return 404 (not exposed publicly).
      */
+    #[Test]
     public function test_pending_sk_returns_404(): void
     {
         $nomor = 'SK/PENDING/001/2025';
@@ -227,10 +228,10 @@ class SkVerificationTest extends TestCase
     }
 
     /**
-     * @test
      * Validates: Requirements 5.5
      * An SK with status 'draft' must return 404.
      */
+    #[Test]
     public function test_draft_sk_returns_404(): void
     {
         $nomor = 'SK/DRAFT/001/2025';
@@ -252,10 +253,10 @@ class SkVerificationTest extends TestCase
     }
 
     /**
-     * @test
      * Validates: Requirements 5.5
      * An SK with status 'rejected' must return 404.
      */
+    #[Test]
     public function test_rejected_sk_returns_404(): void
     {
         $nomor = 'SK/REJECTED/001/2025';
@@ -279,9 +280,9 @@ class SkVerificationTest extends TestCase
     // ── Additional: endpoint is public (no auth required) ────
 
     /**
-     * @test
      * The verification endpoint must be accessible without authentication.
      */
+    #[Test]
     public function test_endpoint_is_accessible_without_authentication(): void
     {
         // No actingAs() — unauthenticated request
@@ -294,9 +295,9 @@ class SkVerificationTest extends TestCase
     // ── Additional: response shape completeness ───────────────
 
     /**
-     * @test
      * The 200 response must include all required fields.
      */
+    #[Test]
     public function test_200_response_contains_all_required_fields(): void
     {
         $tanggal = Carbon::now()->subMonths(6)->toDateString();

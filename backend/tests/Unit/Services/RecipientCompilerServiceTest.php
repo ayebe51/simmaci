@@ -9,6 +9,8 @@ use App\Services\RecipientCompilerService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 class RecipientCompilerServiceTest extends TestCase
 {
     use RefreshDatabase;
@@ -119,10 +121,8 @@ class RecipientCompilerServiceTest extends TestCase
     // Unit Tests: Compile from Kepala Sekolah
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_compiles_recipients_from_kepala_sekolah(): void
     {
         School::factory()->create([
@@ -142,10 +142,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertEquals('pending', $recipients[0]['delivery_status']);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_skips_schools_without_kepala_whatsapp(): void
     {
         School::factory()->create([
@@ -160,10 +158,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_skips_schools_with_empty_kepala_whatsapp(): void
     {
         School::factory()->create([
@@ -178,10 +174,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_marks_invalid_kepala_whatsapp_as_invalid_number(): void
     {
         School::factory()->create([
@@ -201,10 +195,8 @@ class RecipientCompilerServiceTest extends TestCase
     // Unit Tests: Compile from GTK (Teachers)
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_compiles_recipients_from_active_teachers(): void
     {
         $school = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -225,10 +217,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertEquals('pending', $recipients[0]['delivery_status']);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_skips_inactive_teachers(): void
     {
         $school = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -244,10 +234,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_skips_teachers_without_phone_number(): void
     {
         $school = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -263,10 +251,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_skips_teachers_with_empty_phone_number(): void
     {
         $school = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -282,10 +268,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_marks_invalid_teacher_phone_as_invalid_number(): void
     {
         $school = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -306,10 +290,8 @@ class RecipientCompilerServiceTest extends TestCase
     // Unit Tests: Compile from Both Categories
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_compiles_recipients_from_both_categories(): void
     {
         $school = School::factory()->create([
@@ -337,10 +319,8 @@ class RecipientCompilerServiceTest extends TestCase
     // Unit Tests: Filter by Jenjang
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_filters_kepala_sekolah_by_jenjang(): void
     {
         School::factory()->create([
@@ -363,10 +343,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertEquals('MI Darwata', $recipients[0]['school_name']);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_filters_gtk_by_jenjang(): void
     {
         $miSchool = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -392,10 +370,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertEquals('Siti Fatimah', $recipients[0]['recipient_name']);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_filters_by_multiple_jenjang(): void
     {
         $miSchool = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -432,10 +408,8 @@ class RecipientCompilerServiceTest extends TestCase
     // Unit Tests: Filter by School IDs
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_filters_kepala_sekolah_by_school_ids(): void
     {
         $school1 = School::factory()->create([
@@ -458,10 +432,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertEquals('MI Darwata', $recipients[0]['school_name']);
     }
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_filters_gtk_by_school_ids(): void
     {
         $school1 = School::factory()->create(['nama' => 'MI Darwata', 'jenjang' => 'MI']);
@@ -491,10 +463,8 @@ class RecipientCompilerServiceTest extends TestCase
     // Unit Tests: Excluded Phones
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group recipient-compilation
-     */
+    #[Test]
+    #[Group('recipient-compilation')]
     public function it_excludes_specified_phone_numbers(): void
     {
         School::factory()->create([
@@ -522,9 +492,6 @@ class RecipientCompilerServiceTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group property-3
-     *
      * Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
      *
      * **Validates: Requirements 1.6**
@@ -533,6 +500,8 @@ class RecipientCompilerServiceTest extends TestCase
      * setelah proses deduplication, setiap nomor WhatsApp yang sudah dinormalisasi SHALL muncul
      * paling banyak satu kali dalam hasil untuk satu blast.
      */
+    #[Test]
+    #[Group('property-3')]
     public function it_deduplicates_recipients_by_phone_number(): void
     {
         $school = School::factory()->create([
@@ -560,15 +529,14 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-3
-     *
      * Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
      *
      * **Validates: Requirements 1.6**
      *
      * Property: Multiple recipients with same phone (different schools) should be deduplicated.
      */
+    #[Test]
+    #[Group('property-3')]
     public function it_deduplicates_same_phone_across_multiple_schools(): void
     {
         $school1 = School::factory()->create([
@@ -596,9 +564,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-3
-     *
      * Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
      *
      * Validates: Requirements 1.6
@@ -616,6 +581,8 @@ class RecipientCompilerServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated pool sizes and school counts.
      */
+    #[Test]
+    #[Group('property-3')]
     public function property_3_compile_never_returns_duplicate_phone_numbers_for_kepala_sekolah(): void
     {
         // Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
@@ -673,9 +640,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-3
-     *
      * Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
      *
      * Validates: Requirements 1.6
@@ -691,6 +655,8 @@ class RecipientCompilerServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated pool sizes and teacher counts.
      */
+    #[Test]
+    #[Group('property-3')]
     public function property_3_compile_never_returns_duplicate_phone_numbers_for_gtk(): void
     {
         // Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
@@ -750,9 +716,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-3
-     *
      * Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
      *
      * Validates: Requirements 1.6
@@ -769,6 +732,8 @@ class RecipientCompilerServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated pool sizes and entity counts.
      */
+    #[Test]
+    #[Group('property-3')]
     public function property_3_compile_never_returns_duplicate_phone_numbers_for_both_categories(): void
     {
         // Feature: wa-blast, Property 3: Deduplication memastikan tidak ada nomor duplikat
@@ -837,9 +802,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-7
-     *
      * Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
      *
      * **Validates: Requirements 1.2, 1.3**
@@ -847,6 +809,8 @@ class RecipientCompilerServiceTest extends TestCase
      * Property: For kategori `kepala_sekolah`, RecipientCompilerService SHALL hanya menghasilkan
      * recipient dari kolom `kepala_whatsapp` pada tabel `schools` (tidak ada data dari `teachers`).
      */
+    #[Test]
+    #[Group('property-7')]
     public function it_only_returns_kepala_sekolah_for_kepala_sekolah_category(): void
     {
         $school = School::factory()->create([
@@ -871,9 +835,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-7
-     *
      * Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
      *
      * **Validates: Requirements 1.2, 1.3**
@@ -881,6 +842,8 @@ class RecipientCompilerServiceTest extends TestCase
      * Property: For kategori `gtk`, RecipientCompilerService SHALL hanya menghasilkan recipient
      * dari `teachers` dengan `is_active = true` (tidak ada data dari `schools`).
      */
+    #[Test]
+    #[Group('property-7')]
     public function it_only_returns_gtk_for_gtk_category(): void
     {
         $school = School::factory()->create([
@@ -905,15 +868,14 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-7
-     *
      * Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
      *
      * **Validates: Requirements 1.2, 1.3**
      *
      * Property: Filter jenjang `MI` hanya menghasilkan sekolah dengan `jenjang = 'MI'`.
      */
+    #[Test]
+    #[Group('property-7')]
     public function it_filters_jenjang_correctly(): void
     {
         School::factory()->create([
@@ -941,9 +903,6 @@ class RecipientCompilerServiceTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group property-7
-     *
      * Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
      *
      * **Validates: Requirements 1.2, 1.3**
@@ -959,6 +918,8 @@ class RecipientCompilerServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated school and teacher counts.
      */
+    #[Test]
+    #[Group('property-7')]
     public function property_7_kepala_sekolah_category_only_returns_data_from_schools(): void
     {
         // Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
@@ -1031,9 +992,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-7
-     *
      * Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
      *
      * **Validates: Requirements 1.2, 1.3**
@@ -1051,6 +1009,8 @@ class RecipientCompilerServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated counts.
      */
+    #[Test]
+    #[Group('property-7')]
     public function property_7_gtk_category_only_returns_active_teachers(): void
     {
         // Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
@@ -1149,9 +1109,6 @@ class RecipientCompilerServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-7
-     *
      * Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
      *
      * **Validates: Requirements 1.2, 1.4, 1.5**
@@ -1169,6 +1126,8 @@ class RecipientCompilerServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated counts.
      */
+    #[Test]
+    #[Group('property-7')]
     public function property_7_jenjang_filter_mi_only_returns_mi_schools(): void
     {
         // Feature: wa-blast, Property 7: Filter kategori penerima hanya mengambil data yang sesuai
@@ -1238,10 +1197,8 @@ class RecipientCompilerServiceTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_returns_empty_array_when_no_recipients_found(): void
     {
         $recipients = $this->service->compile('kepala_sekolah');
@@ -1250,10 +1207,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(0, $recipients);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_empty_school_ids_array(): void
     {
         School::factory()->create([
@@ -1268,10 +1223,8 @@ class RecipientCompilerServiceTest extends TestCase
         $this->assertCount(1, $recipients);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_empty_jenjang_array(): void
     {
         School::factory()->create([

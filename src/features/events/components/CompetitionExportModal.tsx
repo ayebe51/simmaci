@@ -33,7 +33,7 @@ export default function CompetitionExportModal({
     let cleaned = name.trim();
     // Strip accidental brackets or characters like [LMuji -> Muji
     cleaned = cleaned.replace(/^\[+[A-Za-z]?\s*/, '');
-    cleaned = cleaned.replace(/[\[\]]/g, '');
+    cleaned = cleaned.replace(/[[\]]/g, '');
     // Ensure space after commas in academic titles (e.g. S.Pd.I,M.Pd -> S.Pd.I, M.Pd)
     cleaned = cleaned.replace(/,([^\s])/g, ', $1');
     return cleaned.trim();

@@ -68,20 +68,21 @@ export default function SkReportPageSimple() {
     })
   })
 
-  const schools = useMemo(() => schoolsData?.data || [], [schoolsData])
+  const schools = useMemo(() => schoolsData || [], [schoolsData])
 
   // Pagination logic
+  const reportRows = reportData?.data
   const paginatedData = useMemo(() => {
-    if (!reportData?.data) return []
+    if (!reportRows) return []
     const startIndex = (currentPage - 1) * itemsPerPage
     const endIndex = startIndex + itemsPerPage
-    return reportData.data.slice(startIndex, endIndex)
-  }, [reportData?.data, currentPage, itemsPerPage])
+    return reportRows.slice(startIndex, endIndex)
+  }, [reportRows, currentPage, itemsPerPage])
 
   const totalPages = useMemo(() => {
-    if (!reportData?.data) return 0
-    return Math.ceil(reportData.data.length / itemsPerPage)
-  }, [reportData?.data, itemsPerPage])
+    if (!reportRows) return 0
+    return Math.ceil(reportRows.length / itemsPerPage)
+  }, [reportRows, itemsPerPage])
 
   const totalItems = reportData?.data?.length || 0
 

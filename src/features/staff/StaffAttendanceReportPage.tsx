@@ -154,7 +154,7 @@ export default function StaffAttendanceReportPage() {
         ws['!cols'] = [{ wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 15 }, { wch: 30 }, { wch: 35 }];
         
         // Ensure unique sheet name
-        let baseName = (staffInfo.nama || 'Unknown').replace(/[\*\?\/\\\[\]:]/g, '').trim().substring(0, 25);
+        let baseName = (staffInfo.nama || 'Unknown').replace(/[*?/\\[\]:]/g, '').trim().substring(0, 25);
         let sheetName = baseName;
         let counter = 1;
         while (usedSheetNames.has(sheetName)) {

@@ -131,13 +131,6 @@ export default function MeetingWalkInPage() {
   const meeting = data?.meeting;
   const registeredParticipants = data?.registered_participants || [];
 
-  // ── Auto-request geolocation when meeting requires it ────────────────────
-  useEffect(() => {
-    if (!meeting?.geolocation_enabled || geoFetched.current) return;
-    geoFetched.current = true;
-    requestGeolocation();
-  }, [meeting?.geolocation_enabled]);
-
   const requestGeolocation = () => {
     if (!navigator.geolocation) {
       setGeoStatus('unavailable');
@@ -155,6 +148,13 @@ export default function MeetingWalkInPage() {
       { timeout: 10_000, enableHighAccuracy: true }
     );
   };
+
+  // ── Auto-request geolocation when meeting requires it ────────────────────
+  useEffect(() => {
+    if (!meeting?.geolocation_enabled || geoFetched.current) return;
+    geoFetched.current = true;
+    requestGeolocation();
+  }, [meeting?.geolocation_enabled]);
 
   // ── Form ─────────────────────────────────────────────────────────────────
   const {

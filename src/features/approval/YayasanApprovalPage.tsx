@@ -484,7 +484,7 @@ export default function YayasanApprovalPage() {
             "NOMOR SURAT REKOMENDASI": item.nomor_surat_rekomendasi || "-",
             "TANGGAL SURAT REKOMENDASI": formatDateIndo(item.tanggal_surat_rekomendasi),
             TAHUN_AJARAN: tahunAjaran,
-            PERIODE: `Ke-${item.periode}` || "-",
+            PERIODE: item.periode ? `Ke-${item.periode}` : "-",
             // Tembusan — array untuk {#tembusan}{nomor}. {isi}{/tembusan} loop di template
             tembusan: tembusanList,
             // Fallback: individual placeholder jika template menggunakan {TEMBUSAN 1} dst

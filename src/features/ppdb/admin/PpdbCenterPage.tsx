@@ -75,15 +75,18 @@ export default function PpdbCenterPage() {
 
   // Period Dialog State
   const [isPeriodModalOpen, setIsPeriodModalOpen] = useState(false);
-  const [periodForm, setPeriodForm] = useState<Partial<PpdbPeriod>>({
-    academic_year: '2026/2027',
-    wave_name: 'Gelombang 1 - Reguler',
-    quota: 100,
-    start_date: new Date().toISOString().split('T')[0],
-    end_date: new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0],
-    announcement_date: new Date(Date.now() + 35 * 86400000).toISOString().split('T')[0],
-    reregistration_end_date: new Date(Date.now() + 45 * 86400000).toISOString().split('T')[0],
-    is_active: true,
+  const [periodForm, setPeriodForm] = useState<Partial<PpdbPeriod>>(() => {
+    const now = Date.now();
+    return {
+      academic_year: '2026/2027',
+      wave_name: 'Gelombang 1 - Reguler',
+      quota: 100,
+      start_date: new Date(now).toISOString().split('T')[0],
+      end_date: new Date(now + 30 * 86400000).toISOString().split('T')[0],
+      announcement_date: new Date(now + 35 * 86400000).toISOString().split('T')[0],
+      reregistration_end_date: new Date(now + 45 * 86400000).toISOString().split('T')[0],
+      is_active: true,
+    };
   });
 
   // Queries

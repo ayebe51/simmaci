@@ -516,6 +516,13 @@ function StaffFaceEnrollmentDialog({ staff, onClose, onSuccess }: { staff: any, 
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
 
+  const stopCamera = () => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      streamRef.current = null;
+    }
+  };
+
   React.useEffect(() => {
     let mounted = true;
     const loadModels = async () => {
@@ -566,13 +573,6 @@ function StaffFaceEnrollmentDialog({ staff, onClose, onSuccess }: { staff: any, 
       videoRef.current.srcObject = streamRef.current;
     }
   });
-
-  const stopCamera = () => {
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach(track => track.stop());
-      streamRef.current = null;
-    }
-  };
 
   const captureFace = async () => {
     if (!videoRef.current || status !== 'ready') return;

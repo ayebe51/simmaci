@@ -14,90 +14,18 @@ import {
   CalendarDays, Users, AlertTriangle, ScanFace, QrCode
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { publicAttendanceApi, staffAttendanceApi, API_URL } from "@/lib/api";
-import axios from "axios";
+import { publicAttendanceApi, staffAttendanceApi } from "@/lib/api";
 import * as faceapi from 'face-api.js';
 import { enqueueOfflineScan, syncOfflineQueue } from "@/lib/offlineQueue";
-
-// ── Public Meeting Scanner API ─────────────────────────────────────────────
-
-const publicMeetingApi = {
-  verifyPin: async (pin: string) => {
-    const res = await axios.post(`${API_URL}/public/meetings/verify-pin`, { pin });
-    return res.data;
-  },
-  activeList: async (pin: string) => {
-    const res = await axios.get(`${API_URL}/public/meetings/active`, { params: { pin } });
-    return res.data?.data ?? res.data;
-  },
-  scan: async (pin: string, qrUrl: string) => {
-    const res = await axios.post(`${API_URL}/public/meetings/scan`, { pin, qr_url: qrUrl });
-    return res.data;
-  },
-};
-
-// ── PWA Install Hook ───────────────────────────────────────────────────────
-
-function useInstallPrompt() {
-  const [prompt, setPrompt] = useState<any>(null);
-  const [isInstalled, setIsInstalled] = useState(false);
-
-  useEffect(() => {
-    // Check if already installed (standalone mode)
-    if (window.matchMedia('(display-mode: standalone)').matches) {
-      setIsInstalled(true);
-      return;
-    }
-
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setPrompt(e);
-    };
-
-    window.addEventListener('beforeinstallprompt', handler);
-    window.addEventListener('appinstalled', () => setIsInstalled(true));
-
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  const install = async () => {
-    if (!prompt) return;
-    prompt.prompt();
-    const { outcome } = await prompt.userChoice;
-    if (outcome === 'accepted') {
-      setPrompt(null);
-      setIsInstalled(true);
-    }
-  };
-
-  return { canInstall: !!prompt && !isInstalled, isInstalled, install };
-}
-
-// ── Types ──────────────────────────────────────────────────────────────────
-
-type Screen = "login" | "mode" | "manual" | "scanner-teacher" | "scanner-student" | "meeting-scanner" | "staff-scanner";
-type LoginMode = "operator" | "yayasan" | "staff";
-
-interface Session {
-  schoolId: number;
-  schoolName: string;
-  pin: string;
-  loginMode: LoginMode;
-}
-
-const STATUS_COLORS: Record<string, string> = {
-  Hadir: "bg-emerald-500 text-white border-emerald-500",
-  Sakit: "bg-yellow-400 text-white border-yellow-400",
-  Izin:  "bg-blue-500 text-white border-blue-500",
-  Alpa:  "bg-red-500 text-white border-red-500",
-};
-
-const STATUS_OUTLINE: Record<string, string> = {
-  Hadir: "border-emerald-300 text-emerald-700 hover:bg-emerald-50",
-  Sakit: "border-yellow-300 text-yellow-700 hover:bg-yellow-50",
-  Izin:  "border-blue-300 text-blue-700 hover:bg-blue-50",
-  Alpa:  "border-red-300 text-red-700 hover:bg-red-50",
-};
+import {
+  publicMeetingApi,
+  useInstallPrompt,
+  Screen,
+  LoginMode,
+  Session,
+  STATUS_COLORS,
+  STATUS_OUTLINE,
+} from "@/features/attendance/hooks/useScannerSession";
 
 // ── Login Screen ───────────────────────────────────────────────────────────
 

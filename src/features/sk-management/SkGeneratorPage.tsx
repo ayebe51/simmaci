@@ -22,14 +22,6 @@ import { getActiveSkTemplateBinary } from "@/lib/templateFetcher"
 import { calculatePeriode } from "@/features/sk-management/utils/calculatePeriode"
 import { deriveStartDate, deriveEndDate, deriveTahunAjaran, getCurrentSkYear } from "@/features/sk-management/utils/skDateUtils"
 import { getSkVerificationUrl } from "@/utils/verification"
-
-// Helper to normalize uppercase strings like "CILACAP UTARA" to "Cilacap Utara"
-const toTitleCase = (str: string) => {
-  return str.replace(
-    /\w\S*/g,
-    text => text.charAt(0).toUpperCase() + text.substring(1).toLowerCase()
-  );
-};
 import { toast } from "sonner"
 import { useDebounce } from "@/hooks/useDebounce"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog"
@@ -37,115 +29,15 @@ import { NimDialog } from "@/features/sk-management/components/NimDialog"
 import type { TeacherForNim } from "@/features/sk-management/components/NimDialog"
 import type { FailedDoc } from "@/features/sk-management/utils/generateSkBatched"
 import { Progress } from "@/components/ui/progress"
-
-// --- TYPES ---
-interface TeacherCandidate {
-    id: number;
-    nama: string;
-    nip?: string;
-    nuptk?: string;
-    nomor_permohonan?: string;
-    tanggal_permohonan?: string;
-    unit_kerja?: string;
-    status?: string;
-    tmt?: string;
-    tempat_lahir?: string;
-    tanggal_lahir?: string;
-    pendidikan_terakhir?: string;
-    pangkat?: string;
-    golongan?: string;
-    mapel?: string;
-    kecamatan?: string;
-    status_kepegawaian?: string;
-    nomor_induk_maarif?: string;
-    [key: string]: any; 
-}
-
-interface FailedSyncItem {
-    id: number
-    nama: string
-    nomorSk: string
-    syncPayload: {
-        nomor_sk: string
-        status: string
-        tanggal_penetapan: string
-        tahun_ajaran: string
-        file_url: string
-    }
-    teacherId?: number
-    errorMsg: string
-}
-
-// Helper: Convert Base64 DataURL to ArrayBuffer (Required by ImageModule)
-function base64DataURLToArrayBuffer(dataURL: string) {
-  const base64Regex = /^data:image\/(png|jpg|svg|svg\+xml);base64,/;
-  if (!base64Regex.test(dataURL)) return false;
-  const stringBase64 = dataURL.replace(base64Regex, "");
-  let binaryString;
-  if (typeof window !== "undefined") {
-    binaryString = window.atob(stringBase64);
-  } else {
-    binaryString = Buffer.from(stringBase64, "base64").toString("binary");
-  }
-  const len = binaryString.length;
-  const bytes = new Uint8Array(len);
-  for (let i = 0; i < len; i++) {
-    bytes[i] = binaryString.charCodeAt(i);
-  }
-  return bytes.buffer;
-}
-
-// Helper to Roman Numerals
-const toRoman = (num: number): string => {
-    const roman = {M:1000,CM:900,D:500,CD:400,C:100,XC:90,L:50,XL:40,X:10,IX:9,V:5,IV:4,I:1}
-    let str = '', i
-    for ( i in roman ) {
-        while ( num >= (roman as any)[i] ) {
-            str += i
-            num -= (roman as any)[i]
-        }
-    }
-    return str
-}
-
-// Helper format alasan pemberhentian dari enum ke label Indonesia
-const formatAlasanPemberhentian = (alasan?: string): string => {
-  const labels: Record<string, string> = {
-    pengunduran_diri:     'Pengunduran Diri',
-    pensiun:              'Pensiun',
-    meninggal_dunia:      'Meninggal Dunia',
-    pelanggaran_disiplin: 'Pelanggaran Disiplin',
-    habis_kontrak:        'Habis Kontrak',
-    lainnya:              'Lainnya',
-  }
-  return alasan ? (labels[alasan] ?? alasan) : '-'
-}
-
-/**
- * Resolve surat permohonan URL to an authenticated fetch URL
- */
-function resolveSuratPermohonanUrl(url: string): string {
-  if (!url) return url;
-  if (url.includes('/api/files/view/')) return url;
-
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api'
-  
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    // If it starts with storage/ or api/minio/, we need to strip it to get the raw path
-    const path = url.replace(/^\/?(storage\/|api\/minio\/)?/, '')
-    // Force using the API proxy endpoint. Preserve slashes so NGINX doesn't return 404 for %2F
-    return `${apiUrl}/files/view/${path.split('/').map(encodeURIComponent).join('/')}`
-  }
-  
-  // If it's already a full URL, we extract the path to force proxy
-  try {
-    const urlObj = new URL(url)
-    const path = urlObj.pathname.replace(/^\/?(storage\/|api\/minio\/)?/, '')
-    return `${apiUrl}/files/view/${path.split('/').map(encodeURIComponent).join('/')}`
-  } catch (e) {
-    return url
-  }
-}
+import {
+  TeacherCandidate,
+  FailedSyncItem,
+  toTitleCase,
+  base64DataURLToArrayBuffer,
+  toRoman,
+  formatAlasanPemberhentian,
+  resolveSuratPermohonanUrl,
+} from "@/features/sk-management/utils/skGeneratorHelpers"
 
 export default function SkGeneratorPage() {
   const queryClient = useQueryClient()

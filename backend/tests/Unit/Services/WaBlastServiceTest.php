@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * WaBlastServiceTest
  *
@@ -130,9 +132,6 @@ class WaBlastServiceTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group property-4
-     *
      * Feature: wa-blast, Property 4: Rate limit per sesi tidak pernah dilampaui
      *
      * **Validates: Requirements 5.1, 5.2**
@@ -149,6 +148,8 @@ class WaBlastServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated limits and counts.
      */
+    #[Test]
+    #[Group('property-4')]
     public function property_4_createBlast_throws_when_recipient_count_exceeds_max_per_session(): void
     {
         // Feature: wa-blast, Property 4: Rate limit per sesi tidak pernah dilampaui
@@ -193,9 +194,6 @@ class WaBlastServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-4
-     *
      * Feature: wa-blast, Property 4: Rate limit per sesi tidak pernah dilampaui
      *
      * **Validates: Requirements 5.1, 5.2**
@@ -203,6 +201,8 @@ class WaBlastServiceTest extends TestCase
      * Boundary test: exactly at the limit (count == max) should NOT throw ValidationException
      * for the recipients limit. This verifies the boundary condition is correct (> not >=).
      */
+    #[Test]
+    #[Group('property-4')]
     public function property_4_createBlast_does_not_throw_validation_for_recipients_when_count_equals_max(): void
     {
         // Feature: wa-blast, Property 4: Rate limit per sesi tidak pernah dilampaui
@@ -304,10 +304,8 @@ class WaBlastServiceTest extends TestCase
     // Unit Tests: cancelBlast
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group cancel-blast
-     */
+    #[Test]
+    #[Group('cancel-blast')]
     public function it_throws_when_cancelling_a_sending_blast(): void
     {
         $blast = $this->createMock(WaBlast::class);
@@ -332,10 +330,8 @@ class WaBlastServiceTest extends TestCase
         $service->cancelBlast(1);
     }
 
-    /**
-     * @test
-     * @group cancel-blast
-     */
+    #[Test]
+    #[Group('cancel-blast')]
     public function it_throws_when_cancelling_a_completed_blast(): void
     {
         $blast = $this->createMock(WaBlast::class);
@@ -360,10 +356,8 @@ class WaBlastServiceTest extends TestCase
         $service->cancelBlast(1);
     }
 
-    /**
-     * @test
-     * @group cancel-blast
-     */
+    #[Test]
+    #[Group('cancel-blast')]
     public function it_throws_when_blast_not_found_for_cancel(): void
     {
         $blastRepo = $this->createMock(WaBlastRepositoryInterface::class);
@@ -385,10 +379,8 @@ class WaBlastServiceTest extends TestCase
     // Unit Tests: previewRecipients
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group preview-recipients
-     */
+    #[Test]
+    #[Group('preview-recipients')]
     public function it_returns_correct_counts_for_preview_recipients(): void
     {
         $fakeRecipients = [
@@ -421,13 +413,12 @@ class WaBlastServiceTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group custom-category
-     *
      * When recipient_category is 'custom' and recipients are passed directly,
      * RecipientCompilerService::compile() must NOT be called.
      * The provided recipients are used as-is.
      */
+    #[Test]
+    #[Group('custom-category')]
     public function it_uses_provided_recipients_directly_for_custom_category(): void
     {
         Queue::fake();
@@ -492,12 +483,11 @@ class WaBlastServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group custom-category
-     *
      * When recipient_category is 'custom' but recipients array is empty,
      * the blast is created with 0 recipients (no exception).
      */
+    #[Test]
+    #[Group('custom-category')]
     public function it_creates_blast_with_zero_recipients_for_empty_custom_recipients(): void
     {
         Queue::fake();
@@ -540,10 +530,8 @@ class WaBlastServiceTest extends TestCase
         $this->assertNotNull($result);
     }
 
-    /**
-     * @test
-     * @group retry-blast
-     */
+    #[Test]
+    #[Group('retry-blast')]
     public function it_throws_when_retrying_blast_with_no_failed_recipients(): void
     {
         $blast = $this->createMock(WaBlast::class);
@@ -578,10 +566,8 @@ class WaBlastServiceTest extends TestCase
         $service->retryBlast(1, userId: 1);
     }
 
-    /**
-     * @test
-     * @group retry-blast
-     */
+    #[Test]
+    #[Group('retry-blast')]
     public function it_throws_when_retrying_nonexistent_blast(): void
     {
         $blastRepo = $this->createMock(WaBlastRepositoryInterface::class);

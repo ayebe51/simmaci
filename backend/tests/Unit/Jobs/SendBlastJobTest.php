@@ -6,6 +6,8 @@ use App\Jobs\SendBlastJob;
 use PHPUnit\Framework\TestCase;
 use ReflectionClass;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * SendBlastJobTest
  *
@@ -110,9 +112,6 @@ class SendBlastJobTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group property-5
-     *
      * Feature: wa-blast, Property 5: Substitusi template variabel selalu menghasilkan pesan yang mengandung nilai aktual
      *
      * **Validates: Requirements 2.2**
@@ -126,6 +125,8 @@ class SendBlastJobTest extends TestCase
      *
      * Runs 100 iterations with randomly generated name and school name strings.
      */
+    #[Test]
+    #[Group('property-5')]
     public function property_5_substitute_variables_always_contains_actual_values(): void
     {
         // Feature: wa-blast, Property 5: Substitusi template variabel selalu menghasilkan pesan yang mengandung nilai aktual
@@ -168,9 +169,6 @@ class SendBlastJobTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-5
-     *
      * Feature: wa-blast, Property 5: Substitusi template variabel selalu menghasilkan pesan yang mengandung nilai aktual
      *
      * **Validates: Requirements 2.2**
@@ -181,6 +179,8 @@ class SendBlastJobTest extends TestCase
      *
      * Runs 100 iterations to verify each placeholder is independently substituted.
      */
+    #[Test]
+    #[Group('property-5')]
     public function property_5_substitute_variables_replaces_each_placeholder_independently(): void
     {
         // Feature: wa-blast, Property 5: Substitusi template variabel selalu menghasilkan pesan yang mengandung nilai aktual
@@ -213,9 +213,6 @@ class SendBlastJobTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-5
-     *
      * Feature: wa-blast, Property 5: Substitusi template variabel selalu menghasilkan pesan yang mengandung nilai aktual
      *
      * **Validates: Requirements 2.2**
@@ -225,6 +222,8 @@ class SendBlastJobTest extends TestCase
      *
      * Runs 100 iterations to verify all occurrences are replaced.
      */
+    #[Test]
+    #[Group('property-5')]
     public function property_5_substitute_variables_replaces_all_occurrences(): void
     {
         // Feature: wa-blast, Property 5: Substitusi template variabel selalu menghasilkan pesan yang mengandung nilai aktual
@@ -259,10 +258,8 @@ class SendBlastJobTest extends TestCase
     // Unit Tests: substituteVariables()
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group unit
-     */
+    #[Test]
+    #[Group('unit')]
     public function it_substitutes_nama_placeholder(): void
     {
         $result = $this->callSubstituteVariables(
@@ -275,10 +272,8 @@ class SendBlastJobTest extends TestCase
         $this->assertStringNotContainsString('{{nama}}', $result);
     }
 
-    /**
-     * @test
-     * @group unit
-     */
+    #[Test]
+    #[Group('unit')]
     public function it_substitutes_nama_sekolah_placeholder(): void
     {
         $result = $this->callSubstituteVariables(
@@ -291,10 +286,8 @@ class SendBlastJobTest extends TestCase
         $this->assertStringNotContainsString('{{nama_sekolah}}', $result);
     }
 
-    /**
-     * @test
-     * @group unit
-     */
+    #[Test]
+    #[Group('unit')]
     public function it_substitutes_both_placeholders(): void
     {
         $result = $this->callSubstituteVariables(
@@ -306,10 +299,8 @@ class SendBlastJobTest extends TestCase
         $this->assertEquals('Yth. Siti Rahayu dari MTs Nurul Iman, harap hadir.', $result);
     }
 
-    /**
-     * @test
-     * @group unit
-     */
+    #[Test]
+    #[Group('unit')]
     public function it_returns_template_unchanged_when_no_placeholders(): void
     {
         $template = 'Pesan tanpa variabel apapun.';
@@ -318,10 +309,8 @@ class SendBlastJobTest extends TestCase
         $this->assertEquals($template, $result);
     }
 
-    /**
-     * @test
-     * @group unit
-     */
+    #[Test]
+    #[Group('unit')]
     public function it_handles_empty_template(): void
     {
         $result = $this->callSubstituteVariables('', 'Budi', 'MI Test');
@@ -329,10 +318,8 @@ class SendBlastJobTest extends TestCase
         $this->assertEquals('', $result);
     }
 
-    /**
-     * @test
-     * @group unit
-     */
+    #[Test]
+    #[Group('unit')]
     public function it_handles_template_with_only_placeholders(): void
     {
         $result = $this->callSubstituteVariables(
@@ -349,14 +336,13 @@ class SendBlastJobTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group message-override
-     *
      * When a recipient has message_override set, SendBlastJob must use it
      * instead of substituting variables in message_body.
      * This is critical for meeting invitations where each participant
      * gets a personalized message with their own QR link.
      */
+    #[Test]
+    #[Group('message-override')]
     public function it_uses_message_override_when_set_on_recipient(): void
     {
         // The message_override logic is in handle(), which requires DB.
@@ -388,12 +374,11 @@ class SendBlastJobTest extends TestCase
     }
 
     /**
-     * @test
-     * @group message-override
-     *
      * When message_override is null or empty, SendBlastJob falls back to
      * substituteVariables() on message_body.
      */
+    #[Test]
+    #[Group('message-override')]
     public function it_falls_back_to_template_substitution_when_message_override_is_null(): void
     {
         $messageBody     = 'Yth. {{nama}} dari {{nama_sekolah}}, harap hadir.';
@@ -409,12 +394,11 @@ class SendBlastJobTest extends TestCase
     }
 
     /**
-     * @test
-     * @group message-override
-     *
      * When message_override is an empty string, SendBlastJob falls back to
      * substituteVariables() on message_body (empty string is falsy).
      */
+    #[Test]
+    #[Group('message-override')]
     public function it_falls_back_to_template_substitution_when_message_override_is_empty_string(): void
     {
         $messageBody     = 'Yth. {{nama}} dari {{nama_sekolah}}.';

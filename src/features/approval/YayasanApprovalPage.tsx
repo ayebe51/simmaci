@@ -7,8 +7,8 @@ import {
   Building2, CheckCircle2, AlertCircle, RefreshCw, GraduationCap,
   Award, FileCheck
 } from "lucide-react"
-import { useState, useEffect } from "react"
-import { headmasterApi, mediaApi, authApi, skTemplateApi, schoolApi, API_BASE_URL } from "@/lib/api"
+import { useState } from "react"
+import { headmasterApi, schoolApi } from "@/lib/api"
 import { getActiveSkTemplateBinary } from "@/lib/templateFetcher"
 import { getSkVerificationUrl } from "@/utils/verification"
 import { toast } from "sonner"
@@ -27,285 +27,66 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog"
-import { useQuery, useQueryClient } from "@tanstack/react-query"
 import PizZip from "pizzip"
 import Docxtemplater from "docxtemplater"
 import ImageModule from "docxtemplater-image-module-free"
 import { saveAs } from "file-saver"
-
-// Helper untuk mengunduh dokumen persyaratan terotentikasi
-async function fetchDocumentBlob(rawUrl: string): Promise<{ blob: Blob; mimeType: string }> {
-  const token = localStorage.getItem('auth_token')
-  const headers: Record<string, string> = {}
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`
-  }
-
-  const urlsToTry: string[] = []
-  if (rawUrl.startsWith('http://') || rawUrl.startsWith('https://')) {
-    urlsToTry.push(rawUrl)
-    try {
-      const parsed = new URL(rawUrl)
-      const pathPart = parsed.pathname.replace(/^\/api\/minio\//, '').replace(/^\/api\/files\/view\//, '').replace(/^\/+/, '')
-      if (pathPart) {
-        urlsToTry.push(`${API_BASE_URL}/minio/${pathPart}`)
-        urlsToTry.push(`${API_BASE_URL}/files/view/${pathPart}`)
-      }
-    } catch (_) {}
-  } else {
-    const clean = rawUrl.replace(/^\/+/, '').replace(/^api\/minio\//, '').replace(/^api\/files\/view\//, '')
-    urlsToTry.push(`${API_BASE_URL}/minio/${clean}`)
-    urlsToTry.push(`${API_BASE_URL}/files/view/${clean}`)
-  }
-
-  let lastError: any = null
-  for (const url of urlsToTry) {
-    try {
-      const res = await fetch(url, { headers })
-      if (res.ok) {
-        const blob = await res.blob()
-        const mimeType = res.headers.get('content-type') || blob.type || 'application/octet-stream'
-        return { blob, mimeType }
-      }
-    } catch (e) {
-      lastError = e
-    }
-  }
-
-  throw lastError || new Error("Gagal mengunduh berkas dokumen.")
-}
-
-function resolveViewerUrl(rawUrl: string): string {
-  const token = localStorage.getItem('auth_token')
-  let finalUrl = rawUrl
-  if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
-    const clean = finalUrl.replace(/^\/+/, '').replace(/^api\/minio\//, '')
-    finalUrl = `${API_BASE_URL}/minio/${clean}`
-  }
-  if (token && !finalUrl.includes('token=')) {
-    finalUrl += (finalUrl.includes('?') ? '&' : '?') + `token=${encodeURIComponent(token)}`
-  }
-  return finalUrl
-}
+import { resolveViewerUrl } from "./utils/documentPreview"
+import { useYayasanApproval } from "./hooks/useYayasanApproval"
 
 export default function YayasanApprovalPage() {
-  const user = authApi.getStoredUser()
-  const queryClient = useQueryClient()
-  
-  // 🔥 REST API QUERY
-  const { data: requestsRes, isLoading, refetch } = useQuery({
-    queryKey: ['headmaster-approvals'],
-    queryFn: () => headmasterApi.list({ per_page: 100 }),
-    staleTime: 0, // Selalu fetch fresh — jangan pakai cache
-  })
-
-  // 🔥 REST API QUERY NOMOR SK KEPALA BERIKUTNYA DARI DATABASE
-  const { data: nextNomorData } = useQuery({
-    queryKey: ['headmaster-next-nomor'],
-    queryFn: () => headmasterApi.getNextNomor(),
-  })
-
-  const requests = requestsRes?.data || []
-
-  // --- UI STATES ---
-  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false)
-  const [isRejectModalOpen, setIsRejectModalOpen] = useState(false)
-  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const [deleteTarget, setDeleteTarget] = useState<any>(null)
-  const [selectedId, setSelectedId] = useState<number | null>(null)
-  const [rejectReason, setRejectReason] = useState("")
-  const [isProcessing, setIsProcessing] = useState(false)
-
-  // --- DOCUMENT VIEWER STATES ---
-  const [isDocViewerOpen, setIsDocViewerOpen] = useState(false)
-  const [selectedCandidate, setSelectedCandidate] = useState<any>(null)
-  const [activeDocTab, setActiveDocTab] = useState<"surat_permohonan" | "ijazah" | "metadata">("surat_permohonan")
-  const [docBlobUrl, setDocBlobUrl] = useState<string | null>(null)
-  const [docHtml, setDocHtml] = useState<string | null>(null)
-  const [docLoading, setDocLoading] = useState(false)
-  const [docError, setDocError] = useState<string | null>(null)
-  const [docFileType, setDocFileType] = useState<"pdf" | "docx" | "image" | "other" | null>(null)
-  const [currentDocUrl, setCurrentDocUrl] = useState<string | null>(null)
-
-  // --- SK SETTINGS — persisten di localStorage ---
-  const [nomorFormat, setNomorFormat] = useState(() =>
-    localStorage.getItem('kamad_nomor_format') || "{NOMOR}/PC.L/A.II/H-34.B/{BULAN}/{TAHUN}"
-  )
-  const [nomorStart, setNomorStart] = useState(() =>
-    localStorage.getItem('kamad_nomor_start') || "0001"
-  )
-  const [tanggalPenetapan, setTanggalPenetapan] = useState(() =>
-    localStorage.getItem('kamad_tanggal_penetapan') || ""
-  )
-  const [jenisKepala, setJenisKepala] = useState<"auto" | "nonpns" | "pns" | "plt">(() =>
-    (localStorage.getItem('kamad_jenis_kepala') as any) || "auto"
-  )
-  const [tahunAjaran, setTahunAjaran] = useState(() => {
-    if (localStorage.getItem('kamad_tahun_ajaran')) return localStorage.getItem('kamad_tahun_ajaran')!
-    const now = new Date()
-    const y = now.getFullYear()
-    const m = now.getMonth() + 1
-    return m >= 7 ? `${y}/${y + 1}` : `${y - 1}/${y}`
-  })
-
-  // Simpan ke localStorage setiap kali berubah
-  const updateNomorFormat = (v: string) => { setNomorFormat(v); localStorage.setItem('kamad_nomor_format', v) }
-  const updateNomorStart  = (v: string) => { setNomorStart(v);  localStorage.setItem('kamad_nomor_start', v) }
-  const updateTanggal     = (v: string) => { setTanggalPenetapan(v); localStorage.setItem('kamad_tanggal_penetapan', v) }
-  const updateJenisKepala = (v: string) => { setJenisKepala(v as any); localStorage.setItem('kamad_jenis_kepala', v) }
-  const updateTahunAjaran = (v: string) => { setTahunAjaran(v); localStorage.setItem('kamad_tahun_ajaran', v) }
-
-  // Sinkronkan nomorStart otomatis dengan nomor urut berikutnya dari database
-  useEffect(() => {
-    if (nextNomorData?.next_seq_formatted) {
-      const dbNext = nextNomorData.next_seq_formatted
-      const savedLocal = localStorage.getItem('kamad_nomor_start')
-      const localNum = parseInt(savedLocal || "0", 10)
-      const dbNum = nextNomorData.next_seq
-
-      // Jika nomor di database lebih besar, atau local masih default 0001, atau belum ada di localStorage
-      if (dbNum > localNum || !savedLocal || localNum <= 1) {
-        setNomorStart(dbNext)
-        localStorage.setItem('kamad_nomor_start', dbNext)
-      }
-    }
-  }, [nextNomorData])
-
-
-  const handleDeleteTenure = async () => {
-    if (!deleteTarget || isProcessing) return
-    setIsProcessing(true)
-    try {
-        await headmasterApi.delete(deleteTarget.id)
-        setIsDeleteModalOpen(false)
-        setDeleteTarget(null)
-        // Invalidate dan refetch paksa — buang semua cache headmaster
-        await queryClient.invalidateQueries({ queryKey: ['headmaster-approvals'] })
-        await refetch()
-        toast.success(`Pengajuan ${deleteTarget.teacher?.nama || deleteTarget.teacher_name} berhasil dihapus.`)
-    } catch (e: any) {
-        toast.error("Gagal hapus: " + (e.response?.data?.message || e.message))
-    } finally {
-        setIsProcessing(false)
-    }
-  }
-
-  const handleApprove = async (id: number) => {
-    setIsProcessing(true)
-    try {
-        await headmasterApi.approve(id, {
-            nomor_sk: nomorStart,
-            tanggal_penetapan: tanggalPenetapan || new Date().toISOString().split('T')[0]
-        })
-        toast.success("SK Kepala Disetujui!")
-        queryClient.invalidateQueries({ queryKey: ['schools'] })
-        queryClient.invalidateQueries({ queryKey: ['headmaster-next-nomor'] })
-        refetch()
-    } catch (e: any) {
-        toast.error("Gagal: " + (e.response?.data?.message || "Unknown error"))
-    } finally {
-        setIsProcessing(false)
-    }
-  }
-
-  const handleReject = async () => {
-    if (!selectedId || !rejectReason.trim()) return
-    setIsProcessing(true)
-    try {
-        await headmasterApi.reject(selectedId, { rejection_reason: rejectReason })
-        toast.success("SK Kepala Ditolak")
-        setIsRejectModalOpen(false)
-        refetch()
-    } catch (e: any) {
-        toast.error("Gagal: " + (e.response?.data?.message || "Unknown error"))
-    } finally {
-        setIsProcessing(false)
-    }
-  }
-
-  const handleUploadSkFinal = async (file: File) => {
-    if (!selectedId) return
-    setIsProcessing(true)
-    try {
-        const formData = new FormData()
-        formData.append('file', file)
-        formData.append('folder', 'sk-final')
-        const media = await mediaApi.upload(formData)
-        await headmasterApi.update(selectedId, { sk_url: media.url })
-        toast.success("SK Final Berhasil Diunggah")
-        setIsUploadModalOpen(false)
-        refetch()
-    } catch (e: any) {
-        toast.error("Gagal Upload")
-    } finally {
-        setIsProcessing(false)
-    }
-  }
-
-  const loadCandidateDocument = async (candidate: any, tab: "surat_permohonan" | "ijazah" | "metadata") => {
-    if (docBlobUrl) {
-      URL.revokeObjectURL(docBlobUrl)
-      setDocBlobUrl(null)
-    }
-    setDocHtml(null)
-    setDocError(null)
-    setDocFileType(null)
-    setCurrentDocUrl(null)
-
-    if (tab === "metadata") {
-      setDocLoading(false)
-      return
-    }
-
-    const targetUrl = tab === "surat_permohonan"
-      ? (candidate?.surat_permohonan_url || candidate?.sk_url || candidate?.teacher?.surat_permohonan_url)
-      : candidate?.teacher?.ijazah_url
-
-    if (!targetUrl) {
-      setDocLoading(false)
-      setDocError(tab === "surat_permohonan" 
-        ? "Surat Permohonan belum diunggah oleh madrasah pengaju." 
-        : "Berkas Ijazah belum tersedia pada profil guru.")
-      return
-    }
-
-    setCurrentDocUrl(targetUrl)
-    setDocLoading(true)
-
-    try {
-      const { blob, mimeType } = await fetchDocumentBlob(targetUrl)
-      const urlExt = targetUrl.split('?')[0].split('#')[0].split('.').pop()?.toLowerCase() || ''
-      const isPdf = mimeType.includes('pdf') || urlExt === 'pdf'
-      const isDocx = mimeType.includes('word') || mimeType.includes('officedocument') || urlExt === 'docx' || urlExt === 'doc'
-      const isImg = mimeType.startsWith('image/') || ['png', 'jpg', 'jpeg', 'webp'].includes(urlExt)
-
-      const blobUrl = URL.createObjectURL(blob)
-      setDocBlobUrl(blobUrl)
-
-      if (isDocx) {
-        setDocFileType('docx')
-        try {
-          const mammoth = await import('mammoth')
-          const arrayBuffer = await blob.arrayBuffer()
-          const result = await mammoth.default.convertToHtml({ arrayBuffer })
-          setDocHtml(result.value)
-        } catch (docxErr) {
-          console.warn("Gagal parse docx", docxErr)
-        }
-      } else if (isPdf) {
-        setDocFileType('pdf')
-      } else if (isImg) {
-        setDocFileType('image')
-      } else {
-        setDocFileType('other')
-      }
-    } catch (err: any) {
-      console.error(err)
-      setDocError(err.message || "Gagal memuat berkas dokumen.")
-    } finally {
-      setDocLoading(false)
-    }
-  }
+  const {
+    user,
+    queryClient,
+    requests,
+    isLoading,
+    refetch,
+    nextNomorData,
+    isUploadModalOpen,
+    setIsUploadModalOpen,
+    isRejectModalOpen,
+    setIsRejectModalOpen,
+    isDeleteModalOpen,
+    setIsDeleteModalOpen,
+    deleteTarget,
+    setDeleteTarget,
+    selectedId,
+    setSelectedId,
+    rejectReason,
+    setRejectReason,
+    isProcessing,
+    setIsProcessing,
+    isDocViewerOpen,
+    setIsDocViewerOpen,
+    selectedCandidate,
+    setSelectedCandidate,
+    activeDocTab,
+    setActiveDocTab,
+    docBlobUrl,
+    setDocBlobUrl,
+    docHtml,
+    setDocHtml,
+    docLoading,
+    docError,
+    setDocError,
+    docFileType,
+    currentDocUrl,
+    nomorFormat,
+    nomorStart,
+    tanggalPenetapan,
+    jenisKepala,
+    tahunAjaran,
+    updateNomorFormat,
+    updateNomorStart,
+    updateTanggal,
+    updateJenisKepala,
+    updateTahunAjaran,
+    handleDeleteTenure,
+    handleApprove,
+    handleReject,
+    handleUploadSkFinal,
+    loadCandidateDocument,
+  } = useYayasanApproval()
 
   const handleOpenDocViewer = (candidate: any, tab: "surat_permohonan" | "ijazah" | "metadata" = "surat_permohonan") => {
     setSelectedCandidate(candidate)

@@ -8,6 +8,7 @@ use App\Services\SkTemplateService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class SkTemplateActivationTest extends TestCase
@@ -27,7 +28,7 @@ class SkTemplateActivationTest extends TestCase
         $this->admin = User::factory()->create(['role' => 'super_admin']);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_activate_a_template()
     {
         $file = UploadedFile::fake()->create('template.docx', 100);
@@ -40,7 +41,7 @@ class SkTemplateActivationTest extends TestCase
         $this->assertTrue($activated->is_active);
     }
 
-    /** @test */
+    #[Test]
     public function it_deactivates_other_templates_when_activating_one()
     {
         // Create two templates of the same type
@@ -59,7 +60,7 @@ class SkTemplateActivationTest extends TestCase
         $this->assertTrue($template2->fresh()->is_active);
     }
 
-    /** @test */
+    #[Test]
     public function it_can_resolve_active_template()
     {
         $file = UploadedFile::fake()->create('template.docx', 100);
@@ -72,7 +73,7 @@ class SkTemplateActivationTest extends TestCase
         $this->assertEquals($template->id, $resolved->id);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_null_when_no_active_template_exists()
     {
         $resolved = $this->service->resolveActiveTemplate('surat_permohonan');
@@ -80,7 +81,7 @@ class SkTemplateActivationTest extends TestCase
         $this->assertNull($resolved);
     }
 
-    /** @test */
+    #[Test]
     public function active_endpoint_returns_404_when_no_template_exists()
     {
         $response = $this->actingAs($this->admin, 'sanctum')
@@ -93,7 +94,7 @@ class SkTemplateActivationTest extends TestCase
             ]);
     }
 
-    /** @test */
+    #[Test]
     public function active_endpoint_returns_template_with_file_url()
     {
         $file = UploadedFile::fake()->create('template.docx', 100);
@@ -122,7 +123,7 @@ class SkTemplateActivationTest extends TestCase
         $this->assertNotEmpty($response->json('data.file_url'));
     }
 
-    /** @test */
+    #[Test]
     public function active_endpoint_returns_404_when_file_is_missing()
     {
         $file = UploadedFile::fake()->create('template.docx', 100);
@@ -142,7 +143,7 @@ class SkTemplateActivationTest extends TestCase
             ]);
     }
 
-    /** @test */
+    #[Test]
     public function only_one_template_can_be_active_per_type()
     {
         $file1 = UploadedFile::fake()->create('template1.docx', 100);

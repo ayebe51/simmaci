@@ -6,6 +6,7 @@ use App\Models\Meeting;
 use App\Models\MeetingAttendance;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class PublicMeetingWalkInTest extends TestCase
@@ -32,7 +33,7 @@ class PublicMeetingWalkInTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function walk_in_successfully_records_attendance(): void
     {
         $response = $this->postJson("/api/public/meetings/{$this->meeting->id}/walk-in", [
@@ -53,7 +54,7 @@ class PublicMeetingWalkInTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function multiple_participants_sharing_same_ip_can_all_check_in(): void
     {
         // Simulate 10 participants checking in from the exact same Wi-Fi IP
@@ -76,7 +77,7 @@ class PublicMeetingWalkInTest extends TestCase
         );
     }
 
-    /** @test */
+    #[Test]
     public function walk_in_prevents_duplicate_submission_with_same_phone(): void
     {
         $payload = [

@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 class SkTemplateDownloadTest extends TestCase
@@ -25,7 +26,7 @@ class SkTemplateDownloadTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_404_when_no_active_template_exists()
     {
         $response = $this->actingAs($this->superAdmin)
@@ -38,7 +39,7 @@ class SkTemplateDownloadTest extends TestCase
             ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_active_template_with_file_url()
     {
         Storage::fake('public');
@@ -95,7 +96,7 @@ class SkTemplateDownloadTest extends TestCase
         $this->assertStringContainsString('sk-templates/', $response->json('data.file_url'));
     }
 
-    /** @test */
+    #[Test]
     public function it_returns_404_when_template_file_is_missing()
     {
         Storage::fake('public');
@@ -121,7 +122,7 @@ class SkTemplateDownloadTest extends TestCase
             ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_requires_sk_type_parameter()
     {
         $response = $this->actingAs($this->superAdmin)
@@ -134,7 +135,7 @@ class SkTemplateDownloadTest extends TestCase
             ]);
     }
 
-    /** @test */
+    #[Test]
     public function it_only_returns_active_template()
     {
         Storage::fake('public');
@@ -205,7 +206,7 @@ class SkTemplateDownloadTest extends TestCase
         $this->assertFalse(SkTemplate::find($template1Id)->is_active);
     }
 
-    /** @test */
+    #[Test]
     public function frontend_can_access_file_url_directly_after_interceptor()
     {
         Storage::fake('public');

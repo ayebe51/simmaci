@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\MeetingQrService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
+use PHPUnit\Framework\Attributes\Test;
 use Tests\TestCase;
 
 /**
@@ -45,7 +46,7 @@ class PublicMeetingScannerTest extends TestCase
 
     // ── verifyPin ─────────────────────────────────────────────────────────────
 
-    /** @test */
+    #[Test]
     public function verify_pin_returns_success_with_correct_pin(): void
     {
         $response = $this->postJson('/api/public/meetings/verify-pin', [
@@ -57,7 +58,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertJsonPath('data.role', 'meeting_scanner');
     }
 
-    /** @test */
+    #[Test]
     public function verify_pin_returns_401_with_wrong_pin(): void
     {
         $response = $this->postJson('/api/public/meetings/verify-pin', [
@@ -68,7 +69,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertJsonPath('success', false);
     }
 
-    /** @test */
+    #[Test]
     public function verify_pin_returns_400_when_pin_not_configured(): void
     {
         // Remove the PIN setting
@@ -83,7 +84,7 @@ class PublicMeetingScannerTest extends TestCase
 
     // ── activeList ────────────────────────────────────────────────────────────
 
-    /** @test */
+    #[Test]
     public function active_list_returns_ongoing_meetings(): void
     {
         // Create an ongoing meeting
@@ -107,7 +108,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertContains($ongoing->id, $ids);
     }
 
-    /** @test */
+    #[Test]
     public function active_list_returns_upcoming_meetings_within_2_hours(): void
     {
         // Upcoming in 1 hour (within 2-hour window)
@@ -131,7 +132,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertContains($upcoming->id, $ids);
     }
 
-    /** @test */
+    #[Test]
     public function active_list_returns_401_with_wrong_pin(): void
     {
         $response = $this->getJson('/api/public/meetings/active?pin=wrong');
@@ -140,7 +141,7 @@ class PublicMeetingScannerTest extends TestCase
 
     // ── scan ──────────────────────────────────────────────────────────────────
 
-    /** @test */
+    #[Test]
     public function scan_returns_401_with_wrong_pin(): void
     {
         $response = $this->postJson('/api/public/meetings/scan', [
@@ -151,7 +152,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertStatus(401);
     }
 
-    /** @test */
+    #[Test]
     public function scan_returns_400_for_non_meeting_qr_url(): void
     {
         $response = $this->postJson('/api/public/meetings/scan', [
@@ -163,7 +164,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertStringContainsString('bukan untuk absensi rapat', $response->json('message'));
     }
 
-    /** @test */
+    #[Test]
     public function scan_returns_404_when_meeting_not_found(): void
     {
         // Build a URL that matches the pattern but meeting doesn't exist
@@ -181,7 +182,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertStatus(404);
     }
 
-    /** @test */
+    #[Test]
     public function scan_successfully_records_attendance_for_valid_qr(): void
     {
         // Create an ongoing meeting (within H-1 to H+1 window)
@@ -224,7 +225,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertTrue($participant->is_token_used);
     }
 
-    /** @test */
+    #[Test]
     public function scan_returns_409_when_participant_already_checked_in(): void
     {
         $meeting = Meeting::factory()->create([
@@ -256,7 +257,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertStatus(409);
     }
 
-    /** @test */
+    #[Test]
     public function scan_returns_403_for_invalid_signature(): void
     {
         $meeting = Meeting::factory()->create([
@@ -284,7 +285,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertStatus(403);
     }
 
-    /** @test */
+    #[Test]
     public function scan_returns_410_for_expired_qr(): void
     {
         $meeting = Meeting::factory()->create([
@@ -310,7 +311,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertContains($response->status(), [403, 410]);
     }
 
-    /** @test */
+    #[Test]
     public function scan_returns_400_for_walk_in_qr_without_participant(): void
     {
         $meeting = Meeting::factory()->create([
@@ -333,7 +334,7 @@ class PublicMeetingScannerTest extends TestCase
         $response->assertStatus(400);
     }
 
-    /** @test */
+    #[Test]
     public function scan_attendance_is_reflected_in_meeting_detail(): void
     {
         $meeting = Meeting::factory()->create([
@@ -366,7 +367,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertEquals(1, $stats['total']);
     }
 
-    /** @test */
+    #[Test]
     public function scan_with_custom_checked_in_at_records_offline_timestamp(): void
     {
         $meeting = Meeting::factory()->create([
@@ -397,7 +398,7 @@ class PublicMeetingScannerTest extends TestCase
         ]);
     }
 
-    /** @test */
+    #[Test]
     public function batch_sync_processes_multiple_scans_and_handles_duplicates(): void
     {
         $meeting = Meeting::factory()->create([
@@ -438,7 +439,7 @@ class PublicMeetingScannerTest extends TestCase
         $this->assertDatabaseHas('meeting_attendances', ['participant_id' => $p2->id]);
     }
 
-    /** @test */
+    #[Test]
     public function batch_sync_returns_401_with_invalid_pin(): void
     {
         $response = $this->postJson('/api/public/meetings/batch-sync', [

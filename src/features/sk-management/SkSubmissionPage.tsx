@@ -5,349 +5,45 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { useForm } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
-import * as z from "zod"
 import { ArrowLeft, Save, FileText, Upload, Loader2, Download, AlertTriangle, CheckCircle, Crown, Award, FilePlus } from "lucide-react"
-import SoftPageHeader from "@/components/ui/SoftPageHeader"
-import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
-import { useState, useRef, useEffect, useMemo } from "react"
+import SoftPageHeader from "@/components/ui/SoftPageHeader"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { BulkSkSubmission } from "./components/BulkSkSubmission"
 import { SchoolAutocomplete } from "./components/SchoolAutocomplete"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { skApi, mediaApi, authApi, schoolApi, skTemplateApi, teacherApi } from "@/lib/api"
-import { DASHBOARD_QUERY_KEYS } from "@/features/dashboard/utils/queryKeys"
 import { Badge } from "@/components/ui/badge"
-
-type SkFormValues = {
-  jenisSk: string
-  jenisPengajuan: "new" | "renew"
-  nama: string
-  nuptk?: string
-  nip?: string
-  nomor_induk_maarif?: string
-  jabatan: string
-  unit_kerja: string
-  keterangan?: string
-  tempat_lahir: string
-  tanggal_lahir: string
-  pendidikan_terakhir: string
-  tmt: string
-  status_kepegawaian?: string
-  nomor_surat_permohonan?: string
-  tanggal_surat_permohonan?: string
-  // SK Pemberhentian
-  alasan_pemberhentian?: string
-  keterangan_pemberhentian?: string
-  tanggal_efektif_pemberhentian?: string
-  // SK Perubahan Status
-  teacher_id?: number
-  sk_lama_id?: number
-  nomor_sk_lama?: string
-  gelar_baru?: string
-}
-
-const ALASAN_PEMBERHENTIAN_OPTIONS = [
-  { value: 'pengunduran_diri',    label: 'Pengunduran Diri' },
-  { value: 'pensiun',             label: 'Pensiun' },
-  { value: 'meninggal_dunia',     label: 'Meninggal Dunia' },
-  { value: 'pelanggaran_disiplin', label: 'Pelanggaran Disiplin' },
-  { value: 'habis_kontrak',       label: 'Habis Kontrak' },
-  { value: 'lainnya',             label: 'Lainnya' },
-] as const
+import { ALASAN_PEMBERHENTIAN_OPTIONS } from "./utils/skSubmissionSchema"
+import { useSkSubmission } from "./hooks/useSkSubmission"
 
 export default function SkSubmissionPage() {
-  const navigate = useNavigate()
-  const queryClient = useQueryClient()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isUploading, setIsUploading] = useState(false)
-  const [activeTab, setActiveTab] = useState("single")
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [selectedFile, setSelectedFile] = useState<File | null>(null)
-   
-  const user = authApi.getStoredUser()
-  const isOperator = user?.role === "operator"
-  const isSuperAdmin = ["super_admin", "admin_yayasan"].includes(user?.role)
-
-  // Template surat permohonan untuk didownload
-  const { data: suratPermohonanTemplate, isLoading: isLoadingTemplate, error: templateError } = useQuery({
-    queryKey: ['sk-template-surat-permohonan'],
-    queryFn: () => skTemplateApi.getActiveSuratPermohonan(),
-    retry: false,
-  })
-
-  const handleDownloadTemplate = async () => {
-    if (!suratPermohonanTemplate?.id) {
-      toast.error("Template surat permohonan belum tersedia. Hubungi administrator untuk mengaktifkan template.")
-      return
-    }
-    
-    try {
-      // Use apiClient with responseType: 'blob' for proper file download
-      const response = await skTemplateApi.downloadUrl(suratPermohonanTemplate.id)
-      
-      // Get filename from response headers or use default
-      let filename = `template-surat-permohonan.docx`
-      const contentDisposition = response.headers?.['content-disposition']
-      if (contentDisposition) {
-        const match = contentDisposition.match(/filename="?([^"]+)"?/)
-        if (match) filename = match[1]
-      }
-      
-      // Create blob and trigger download
-      const blob = response.data instanceof Blob ? response.data : new Blob([response.data])
-      const downloadUrl = window.URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = downloadUrl
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      window.URL.revokeObjectURL(downloadUrl)
-      
-      toast.success("Template berhasil diunduh")
-    } catch (error) {
-      console.error('Download template error:', error)
-      toast.error(error instanceof Error ? error.message : 'Gagal mengunduh template')
-    }
-  }
-
-  // Create schema with dynamic validation based on user role
-  const skSchema = z.object({
-    jenisSk: z.string().min(1, "Jenis SK wajib dipilih"),
-    jenisPengajuan: z.enum(["new", "renew"]),
-    nama: z.string().min(3, "Nama wajib diisi minimal 3 karakter"),
-    nuptk: z.string().optional(),
-    nip: z.string().optional(),
-    nomor_induk_maarif: z.string().max(20, "NIM maksimal 20 karakter").regex(/^\d*$/, "NIM hanya boleh berisi angka").optional(),
-    jabatan: z.string().min(1, "Jabatan wajib diisi"),
-    unit_kerja: isSuperAdmin 
-      ? z.string().min(1, "Unit Kerja wajib diisi")
-      : z.string().min(1, "Madrasah tidak valid. Pilih dari daftar yang tersedia."),
-    keterangan: z.string().optional(),
-    tempat_lahir: z.string().min(1, "Tempat Lahir wajib diisi"),
-    tanggal_lahir: z.string().min(1, "Tanggal Lahir wajib diisi"),
-    pendidikan_terakhir: z.string().min(1, "Pendidikan Terakhir wajib diisi"),
-    tmt: z.string().min(1, "Tanggal Mulai Tugas wajib diisi"),
-    status_kepegawaian: z.string().optional(),
-    nomor_surat_permohonan: z.string().optional(),
-    tanggal_surat_permohonan: z.string().optional(),
-    // SK Pemberhentian fields
-    alasan_pemberhentian: z.string().optional(),
-    keterangan_pemberhentian: z.string().max(1000).optional(),
-    tanggal_efektif_pemberhentian: z.string().optional(),
-    // SK Perubahan Status fields
-    teacher_id: z.number().optional(),
-    sk_lama_id: z.number().optional(),
-    nomor_sk_lama: z.string().optional(),
-    gelar_baru: z.string().optional(),
-  }).refine(
-    (data) => data.jenisSk !== 'SK Pemberhentian' || !!data.alasan_pemberhentian,
-    { message: 'Alasan pemberhentian wajib diisi', path: ['alasan_pemberhentian'] }
-  ).refine(
-    (data) => data.jenisSk !== 'SK Pemberhentian' || !!data.tanggal_efektif_pemberhentian,
-    { message: 'Tanggal efektif pemberhentian wajib diisi', path: ['tanggal_efektif_pemberhentian'] }
-  ).refine(
-    (data) => data.alasan_pemberhentian !== 'lainnya' || !!data.keterangan_pemberhentian,
-    { message: 'Keterangan wajib diisi jika alasan adalah "Lainnya"', path: ['keterangan_pemberhentian'] }
-  ).refine(
-    (data) => data.jenisSk !== 'SK Perubahan Status' || !!data.nomor_sk_lama,
-    { message: 'Nomor SK Tendik lama yang dicabut wajib diisi', path: ['nomor_sk_lama'] }
-  )
-
-  const form = useForm<SkFormValues>({
-    resolver: zodResolver(skSchema),
-    defaultValues: {
-      jenisPengajuan: "new",
-      unit_kerja: isOperator ? (user?.unit || "") : ""
-    },
-    mode: "onChange" // Enable validation on change to show errors immediately
-  })
-
-  const watchedJenisSk = form.watch("jenisSk")
-  const watchedAlasan = form.watch("alasan_pemberhentian")
-  const isPemberhentian = watchedJenisSk === 'SK Pemberhentian'
-  const isPerubahanStatus = watchedJenisSk === 'SK Perubahan Status'
-
-  // Query Tendik list for the operator's school (or all if admin)
-  const { data: tendikData } = useQuery({
-    queryKey: ['tendik-options', user?.school_id],
-    queryFn: () => teacherApi.list({ status: 'Tendik', per_page: 200 }),
-    enabled: isPerubahanStatus,
-  })
-
-  const tendikList: any[] = Array.isArray(tendikData)
-    ? tendikData
-    : tendikData?.data || []
-
-  const handleSelectTendik = async (teacherIdStr: string) => {
-    const tId = parseInt(teacherIdStr)
-    const t = tendikList.find((item) => item.id === tId)
-    if (!t) return
-
-    form.setValue("teacher_id", t.id)
-    form.setValue("nama", t.nama, { shouldValidate: true })
-    form.setValue("tempat_lahir", t.tempat_lahir || "", { shouldValidate: true })
-    form.setValue("tanggal_lahir", t.tanggal_lahir ? t.tanggal_lahir.split("T")[0] : "", { shouldValidate: true })
-    form.setValue("tmt", t.tmt ? t.tmt.split("T")[0] : "", { shouldValidate: true })
-    form.setValue("nuptk", t.nuptk || "")
-    form.setValue("nip", t.nip || "")
-    form.setValue("nomor_induk_maarif", t.nomor_induk_maarif || "")
-    form.setValue("pendidikan_terakhir", "S1", { shouldValidate: true })
-    form.setValue("jabatan", "Guru Mapel", { shouldValidate: true })
-
-    // Fetch active SK Tendik to auto-populate nomor_sk_lama & sk_lama_id
-    try {
-      const skRes = await skApi.list({ search: t.nama, per_page: 5 })
-      const docs = Array.isArray(skRes) ? skRes : skRes?.data || []
-      const activeOldSk = docs.find((doc: any) =>
-        (doc.teacher_id === t.id || doc.nama?.toLowerCase().includes(t.nama.toLowerCase())) &&
-        ['approved', 'active'].includes(doc.status?.toLowerCase())
-      )
-      if (activeOldSk) {
-        form.setValue("sk_lama_id", activeOldSk.id)
-        form.setValue("nomor_sk_lama", activeOldSk.nomor_sk, { shouldValidate: true })
-      }
-    } catch (e) {
-      console.warn("Gagal fetch SK lama:", e)
-    }
-  }
-
-  const watchedTmt = form.watch("tmt")
-  const calculatedStatus = useMemo(() => {
-    if (!watchedTmt) return null
-    const tmtDate = new Date(watchedTmt)
-    if (isNaN(tmtDate.getTime())) return null
-    const diffYears = (new Date().getTime() - tmtDate.getTime()) / (1000 * 60 * 60 * 24 * 365.25)
-    return diffYears >= 2 ? "GTY" : "GTT"
-  }, [watchedTmt])
-
-  // Auto-fill unit_kerja for operator from school profile
-  const { data: schoolProfile } = useQuery({
-    queryKey: ['school-profile-me'],
-    queryFn: () => schoolApi.profile(),
-    enabled: isOperator,
-  })
-
-  useEffect(() => {
-    if (schoolProfile?.nama && !form.getValues('unit_kerja')) {
-      form.setValue('unit_kerja', schoolProfile.nama)
-    }
-  }, [schoolProfile])
-
-  // Tentukan apakah pengajuan SK dikunci untuk operator ini
-  // Logic:
-  // - super_admin/admin_yayasan: selalu bisa
-  // - operator RA/TK: selalu bisa
-  // - operator MI ke atas:
-  //     sk_submission_unlocked === true  → admin sudah buka khusus → bisa
-  //     sk_submission_unlocked === null  → ikuti default → dikunci (per 1 Juli 2026)
-  //     sk_submission_unlocked === false → dikunci paksa
-  const isSkLocked = (() => {
-    if (!isOperator) return false // admin selalu bisa
-    if (!schoolProfile) return false // belum load, jangan blokir dulu
-    const jenjang = (schoolProfile.jenjang || "").toUpperCase()
-    const isRaTk = jenjang === "RA" || jenjang === "TK" || jenjang.includes("RA") || jenjang.includes("TK")
-    if (isRaTk) return false // RA/TK selalu bisa
-    // MI ke atas: cek flag khusus
-    if (schoolProfile.sk_submission_unlocked === true) return false // sudah dibuka admin
-    return true // default: dikunci
-  })()
-
-  // Mutations
-  const createRequestMutation = useMutation({
-    mutationFn: (data: any) => skApi.submitRequest(data),
-    onSuccess: () => {
-      toast.success("✅ Pengajuan SK berhasil dikirim! Menunggu verifikasi admin.")
-      queryClient.invalidateQueries({ queryKey: ['sk-documents'] })
-      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.stats })
-      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.schoolStats })
-      queryClient.invalidateQueries({ queryKey: DASHBOARD_QUERY_KEYS.charts })
-      navigate("/dashboard/sk")
-    },
-    onError: (err: any) => toast.error("Gagal mengirim pengajuan: " + (err.response?.data?.message || err.message))
-  })
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (file) {
-      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        e.target.value = "";
-        return toast.error("Format tidak didukung. Surat permohonan harus berupa file PDF.");
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        e.target.value = "";
-        return toast.error("Ukuran file maksimal 5MB.");
-      }
-      setSelectedFile(file)
-      toast.success(`File terpilih: ${file.name}`)
-    }
-  }
-
-  const onSubmit = async (data: SkFormValues) => {
-    // For operators, use the school profile name if available
-    const unitKerja = data.unit_kerja || schoolProfile?.nama || user?.unit || ""
-
-    if (!selectedFile) {
-      toast.error("Wajib mengunggah Surat Permohonan resmi.")
-      return
-    }
-    setIsSubmitting(true)
-    try {
-      // Upload file
-      setIsUploading(true)
-      let fileUrl: string
-      try {
-        const uploadRes = await mediaApi.upload(selectedFile, 'sk-requests')
-        fileUrl = uploadRes.url
-        if (!fileUrl) throw new Error('URL file tidak diterima dari server')
-      } catch (uploadErr: any) {
-        toast.error("Gagal upload dokumen: " + (uploadErr.response?.data?.message || uploadErr.message))
-        return
-      } finally {
-        setIsUploading(false)
-      }
-
-      await createRequestMutation.mutateAsync({
-        nama: data.nama,
-        nuptk: data.nuptk || undefined,
-        nip: data.nip || undefined,
-        nomor_induk_maarif: data.nomor_induk_maarif || undefined,
-        jenis_sk: data.jenisSk,
-        jenis_pengajuan: data.jenisPengajuan,
-        unit_kerja: unitKerja,
-        jabatan: data.jabatan,
-        tmt: data.tmt || undefined,
-        tempat_lahir: data.tempat_lahir || undefined,
-        tanggal_lahir: data.tanggal_lahir || undefined,
-        pendidikan_terakhir: data.pendidikan_terakhir || undefined,
-        surat_permohonan_url: fileUrl,
-        nomor_surat_permohonan: data.nomor_surat_permohonan || undefined,
-        tanggal_surat_permohonan: data.tanggal_surat_permohonan || undefined,
-        status_kepegawaian: data.status_kepegawaian || (data.jenisSk?.includes("GTY") ? "GTY" : "GTT"),
-        // SK Pemberhentian fields
-        ...(data.jenisSk === 'SK Pemberhentian' && {
-          alasan_pemberhentian: data.alasan_pemberhentian,
-          keterangan_pemberhentian: data.keterangan_pemberhentian || undefined,
-          tanggal_efektif_pemberhentian: data.tanggal_efektif_pemberhentian,
-        }),
-        // SK Perubahan Status fields
-        ...(data.jenisSk === 'SK Perubahan Status' && {
-          teacher_id: data.teacher_id,
-          sk_lama_id: data.sk_lama_id,
-          nomor_sk_lama: data.nomor_sk_lama,
-          gelar_baru: data.gelar_baru,
-        }),
-      })
-    } catch (err: any) {
-      toast.error("Gagal menyimpan pengajuan: " + (err.response?.data?.message || err.message || "Terjadi kesalahan"))
-    } finally {
-      setIsSubmitting(false)
-      setIsUploading(false)
-    }
-  }
+  const {
+    navigate,
+    form,
+    isOperator,
+    isSuperAdmin,
+    activeTab,
+    setActiveTab,
+    isSubmitting,
+    isUploading,
+    fileInputRef,
+    selectedFile,
+    suratPermohonanTemplate,
+    isLoadingTemplate,
+    templateError,
+    handleDownloadTemplate,
+    watchedJenisSk,
+    watchedAlasan,
+    isPemberhentian,
+    isPerubahanStatus,
+    tendikList,
+    handleSelectTendik,
+    calculatedStatus,
+    schoolProfile,
+    isSkLocked,
+    handleFileChange,
+    onSubmit,
+    minPemberhentianDate,
+  } = useSkSubmission()
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 relative pb-10">
@@ -727,7 +423,7 @@ export default function SkSubmissionPage() {
                           <Input
                             type="date"
                             {...form.register("tanggal_efektif_pemberhentian")}
-                            min={new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]}
+                            min={minPemberhentianDate}
                             className="h-12 rounded-xl bg-slate-50 border-0 focus:ring-red-500"
                           />
                           {form.formState.errors.tanggal_efektif_pemberhentian && (

@@ -68,7 +68,7 @@ const TEMPLATES = [
   makeTemplate({ id: 1, sk_type: 'gty', original_filename: 'gty-v1.docx', is_active: true }),
   makeTemplate({ id: 2, sk_type: 'gty', original_filename: 'gty-v2.docx', is_active: false }),
   makeTemplate({ id: 3, sk_type: 'gtt', original_filename: 'gtt-v1.docx', is_active: false }),
-  makeTemplate({ id: 4, sk_type: 'kamad', original_filename: 'kamad-v1.docx', is_active: true }),
+  makeTemplate({ id: 4, sk_type: 'kamad_nonpns', original_filename: 'kamad-v1.docx', is_active: true }),
   makeTemplate({ id: 5, sk_type: 'tendik', original_filename: 'tendik-v1.docx', is_active: false }),
 ];
 
@@ -99,8 +99,8 @@ function makeDocxFile(name = 'template.docx', sizeBytes = 1024): File {
   return new File([content], name, { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
 }
 
-function makeNonDocxFile(name = 'template.pdf'): File {
-  return new File([new Uint8Array(512)], name, { type: 'application/pdf' });
+function makeInvalidFormatFile(name = 'notes.txt'): File {
+  return new File([new Uint8Array(512)], name, { type: 'text/plain' });
 }
 
 function makeOversizedFile(name = 'big.docx'): File {
@@ -115,21 +115,26 @@ function makeOversizedFile(name = 'big.docx'): File {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Default: list returns all templates
-  mockedList.mockResolvedValue(TEMPLATES);
+  // Default: list respects optional sk_type filter (e.g., surat_permohonan)
+  mockedList.mockImplementation(async (params?: { sk_type?: string }) =>
+    params?.sk_type ? TEMPLATES.filter((t) => t.sk_type === params.sk_type) : TEMPLATES
+  );
 });
 
 // ── Grouping by sk_type ────────────────────────────────────────────────────
 
 describe('Template list grouped by sk_type', () => {
-  it('renders a section for each of the four SK types', async () => {
+  it('renders a section for each of the SK types', async () => {
     renderPage();
 
     await waitFor(() => {
       expect(screen.getByText('GTY')).toBeInTheDocument();
       expect(screen.getByText('GTT')).toBeInTheDocument();
-      expect(screen.getByText('Kamad')).toBeInTheDocument();
+      expect(screen.getByText('Kamad Non-PNS')).toBeInTheDocument();
+      expect(screen.getByText('Kamad PNS')).toBeInTheDocument();
+      expect(screen.getByText('Kamad PLT')).toBeInTheDocument();
       expect(screen.getByText('Tendik')).toBeInTheDocument();
+      expect(screen.getByText('Pemberhentian')).toBeInTheDocument();
     });
   });
 
@@ -150,9 +155,10 @@ describe('Template list grouped by sk_type', () => {
 
   it('shows "Belum ada template" for sk_types with no templates', async () => {
     // Only GTY templates
-    mockedList.mockResolvedValue([
-      makeTemplate({ id: 1, sk_type: 'gty', original_filename: 'gty-v1.docx' }),
-    ]);
+    const onlyGty = [makeTemplate({ id: 1, sk_type: 'gty', original_filename: 'gty-v1.docx' })];
+    mockedList.mockImplementation(async (params?: { sk_type?: string }) =>
+      params?.sk_type ? onlyGty.filter((t) => t.sk_type === params.sk_type) : onlyGty
+    );
 
     renderPage();
 
@@ -178,15 +184,16 @@ describe('Template list grouped by sk_type', () => {
 // ── Property 15: Client-side Zod validation ────────────────────────────────
 
 describe('Property 15 – Zod schema rejects invalid files before API call', () => {
-  it('shows inline error and makes no API call when a non-.docx file is selected', async () => {
+  it('shows inline error and makes no API call when an unsupported file format is selected', async () => {
     renderPage();
 
     await waitFor(() => expect(screen.getByText('Unggah Template Baru')).toBeInTheDocument());
 
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const form = screen.getByRole('button', { name: /Unggah Template/i }).closest('form')!;
+    const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
     expect(fileInput).not.toBeNull();
 
-    const badFile = makeNonDocxFile('report.pdf');
+    const badFile = makeInvalidFormatFile('report.txt');
     fireEvent.change(fileInput, { target: { files: [badFile] } });
 
     // Submit the form
@@ -194,7 +201,7 @@ describe('Property 15 – Zod schema rejects invalid files before API call', () 
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(screen.getByText('File harus berformat .docx')).toBeInTheDocument();
+      expect(screen.getByText('File harus berformat .docx, .doc, atau .pdf')).toBeInTheDocument();
     });
 
     expect(mockedUpload).not.toHaveBeenCalled();
@@ -205,7 +212,8 @@ describe('Property 15 – Zod schema rejects invalid files before API call', () 
 
     await waitFor(() => expect(screen.getByText('Unggah Template Baru')).toBeInTheDocument());
 
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const form = screen.getByRole('button', { name: /Unggah Template/i }).closest('form')!;
+    const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
     const bigFile = makeOversizedFile();
     fireEvent.change(fileInput, { target: { files: [bigFile] } });
 
@@ -226,12 +234,13 @@ describe('Property 15 – Zod schema rejects invalid files before API call', () 
 
     await waitFor(() => expect(screen.getByText('Unggah Template Baru')).toBeInTheDocument());
 
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const form = screen.getByRole('button', { name: /Unggah Template/i }).closest('form')!;
+    const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
     const validFile = makeDocxFile('valid.docx', 512 * 1024); // 512 KB
     fireEvent.change(fileInput, { target: { files: [validFile] } });
 
     // No file error should appear
-    expect(screen.queryByText('File harus berformat .docx')).not.toBeInTheDocument();
+    expect(screen.queryByText('File harus berformat .docx, .doc, atau .pdf')).not.toBeInTheDocument();
     expect(screen.queryByText('Ukuran file maksimal 10 MB')).not.toBeInTheDocument();
   });
 
@@ -241,7 +250,8 @@ describe('Property 15 – Zod schema rejects invalid files before API call', () 
     await waitFor(() => expect(screen.getByText('Unggah Template Baru')).toBeInTheDocument());
 
     // Select a valid file but no sk_type
-    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const form = screen.getByRole('button', { name: /Unggah Template/i }).closest('form')!;
+    const fileInput = form.querySelector('input[type="file"]') as HTMLInputElement;
     fireEvent.change(fileInput, { target: { files: [makeDocxFile()] } });
 
     const submitBtn = screen.getByRole('button', { name: /Unggah Template/i });

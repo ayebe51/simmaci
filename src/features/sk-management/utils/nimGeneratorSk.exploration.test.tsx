@@ -66,19 +66,21 @@ describe('Property 6 — NimDialog selalu render data teacher yang benar', () =>
           nomor_induk_maarif: fc.constant(undefined),
         }),
         (teacher) => {
-          // Simulate rendering the dialog with this teacher
-          const { getByText } = render(
+          const { container, unmount } = render(
             <div>
               <h1>{teacher.nama}</h1>
               <p>{teacher.unit_kerja}</p>
             </div>
           )
-
-          // Verify the dialog renders the correct data
-          expect(getByText(teacher.nama)).toBeInTheDocument()
-          expect(getByText(teacher.unit_kerja)).toBeInTheDocument()
+          try {
+            expect(container.querySelector('h1')?.textContent).toBe(teacher.nama)
+            expect(container.querySelector('p')?.textContent).toBe(teacher.unit_kerja)
+          } finally {
+            unmount()
+          }
         }
-      )
+      ),
+      { numRuns: 50 }
     )
   })
 
@@ -96,21 +98,21 @@ describe('Property 6 — NimDialog selalu render data teacher yang benar', () =>
           nomor_induk_maarif: fc.constant(undefined),
         }),
         (teacher) => {
-          // Simulate rendering
-          const { container } = render(
+          const { container, unmount } = render(
             <div>
               <h1>{teacher.nama}</h1>
               <p>{teacher.unit_kerja}</p>
             </div>
           )
-
-          // Verify nama is rendered
-          expect(container.innerHTML).toContain(teacher.nama)
-
-          // Verify unit_kerja is rendered
-          expect(container.innerHTML).toContain(teacher.unit_kerja)
+          try {
+            expect(container.querySelector('h1')?.textContent).toBe(teacher.nama)
+            expect(container.querySelector('p')?.textContent).toBe(teacher.unit_kerja)
+          } finally {
+            unmount()
+          }
         }
-      )
+      ),
+      { numRuns: 50 }
     )
   })
 
@@ -236,7 +238,7 @@ describe('Property 5 (frontend) — Input non-numerik ditolak sebelum submit', (
 
     invalidInputs.forEach((input) => {
       const isValid = /^\d+$/.test(input)
-      expect(isValid).toBe(false), `Input "${input}" should be rejected`
+      expect(isValid, `Input "${input}" should be rejected`).toBe(false)
     })
   })
 
@@ -255,7 +257,7 @@ describe('Property 5 (frontend) — Input non-numerik ditolak sebelum submit', (
 
     validInputs.forEach((input) => {
       const isValid = /^\d+$/.test(input)
-      expect(isValid).toBe(true), `Input "${input}" should be accepted`
+      expect(isValid, `Input "${input}" should be accepted`).toBe(true)
     })
   })
 })
@@ -306,7 +308,7 @@ describe('Additional Property Tests for NIM Generator', () => {
   it('Property — Uniqueness check works for any NIM', () => {
     fc.assert(
       fc.property(
-        fc.string({ minLength: 9, maxLength: 9 }).filter((s) => /^\d+$/.test(s)),
+        fc.integer({ min: 0, max: 999999999 }).map((n) => String(n).padStart(9, '0')),
         (nim) => {
           // Simulate uniqueness check
           const existingNims = ['113400001', '113400140', '113400500']

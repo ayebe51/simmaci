@@ -52,7 +52,7 @@ describe('calculatePeriode — property tests', () => {
             if (cetak.getMonth() !== month - 1) continue
 
             const result = calculatePeriode(tmt, cetak)
-            expect(result, `TMT=${tmt}, n=${n}, cetak=${cetak.toISOString()}`).toBe(n)
+            expect(result, `TMT=${tmt}, n=${n}, cetak=${cetak.toISOString()}`).toBe(Math.max(1, n))
           }
         }
       }
@@ -125,7 +125,7 @@ describe('calculatePeriode — property tests', () => {
             if (calendarDiff < 0) continue
 
             const result = calculatePeriode(tmt, cetak)
-            expect(result, `TMT=${tmt}, cetak=${cetak.toISOString()}`).toBe(calendarDiff)
+            expect(result, `TMT=${tmt}, cetak=${cetak.toISOString()}`).toBe(Math.max(1, calendarDiff))
           }
         }
       }
@@ -158,7 +158,7 @@ describe('calculatePeriode — property tests', () => {
 
           for (const cetak of cetakDates) {
             const result = calculatePeriode(tmt, cetak)
-            expect(result, `TMT=${tmt}, cetak=${cetak.toISOString()}`).toBeGreaterThanOrEqual(0)
+            expect(result, `TMT=${tmt}, cetak=${cetak.toISOString()}`).toBeGreaterThanOrEqual(1)
           }
         }
       }

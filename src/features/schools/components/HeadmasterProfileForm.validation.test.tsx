@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import HeadmasterProfileForm from './HeadmasterProfileForm'
@@ -77,8 +77,7 @@ describe('HeadmasterProfileForm - Validation Tests (Task 2.2)', () => {
       const nameInput = screen.getByPlaceholderText('Nama Lengkap')
       const longName = 'A'.repeat(256)
       
-      await user.clear(nameInput)
-      await user.type(nameInput, longName)
+      fireEvent.change(nameInput, { target: { value: longName } })
       
       const submitButton = screen.getByRole('button', { name: /Simpan Perubahan/i })
       await user.click(submitButton)
@@ -283,8 +282,7 @@ describe('HeadmasterProfileForm - Validation Tests (Task 2.2)', () => {
       const nameInput = screen.getByPlaceholderText('Nama Lengkap')
       const longName = 'A'.repeat(256)
       
-      await user.clear(nameInput)
-      await user.type(nameInput, longName)
+      fireEvent.change(nameInput, { target: { value: longName } })
       
       const submitButton = screen.getByRole('button', { name: /Simpan Perubahan/i })
       await user.click(submitButton)
@@ -310,11 +308,8 @@ describe('HeadmasterProfileForm - Validation Tests (Task 2.2)', () => {
       const nameInput = screen.getByPlaceholderText('Nama Lengkap')
       const nimInput = screen.getByPlaceholderText('No Induk')
       
-      await user.clear(nameInput)
-      await user.type(nameInput, 'A'.repeat(256))
-      
-      await user.clear(nimInput)
-      await user.type(nimInput, '1'.repeat(51))
+      fireEvent.change(nameInput, { target: { value: 'A'.repeat(256) } })
+      fireEvent.change(nimInput, { target: { value: '1'.repeat(51) } })
       
       const submitButton = screen.getByRole('button', { name: /Simpan Perubahan/i })
       await user.click(submitButton)
@@ -339,8 +334,7 @@ describe('HeadmasterProfileForm - Validation Tests (Task 2.2)', () => {
       const nameInput = screen.getByPlaceholderText('Nama Lengkap')
       
       // Enter invalid data
-      await user.clear(nameInput)
-      await user.type(nameInput, 'A'.repeat(256))
+      fireEvent.change(nameInput, { target: { value: 'A'.repeat(256) } })
       
       const submitButton = screen.getByRole('button', { name: /Simpan Perubahan/i })
       await user.click(submitButton)

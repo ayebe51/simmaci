@@ -32,13 +32,13 @@ describe('calculatePeriode', () => {
     expect(calculatePeriode('2000-07-15', new Date('2026-07-16'))).toBe(26)
   })
 
-  // TMT = tanggalCetak → 0
-  it('TMT sama dengan tanggalCetak → 0', () => {
-    expect(calculatePeriode('2026-07-01', new Date('2026-07-01'))).toBe(0)
+  // TMT = tanggalCetak → minimal 1 (nomor SK tidak boleh mengandung periode 0)
+  it('TMT sama dengan tanggalCetak → 1 (minimal 1)', () => {
+    expect(calculatePeriode('2026-07-01', new Date('2026-07-01'))).toBe(1)
   })
 
-  // tanggalCetak lebih awal dari TMT → 0 (non-negatif)
-  it('tanggalCetak lebih awal dari TMT → 0 (non-negatif)', () => {
-    expect(calculatePeriode('2030-01-01', new Date('2026-07-01'))).toBe(0)
+  // tanggalCetak lebih awal dari TMT → minimal 1
+  it('tanggalCetak lebih awal dari TMT → 1 (minimal 1)', () => {
+    expect(calculatePeriode('2030-01-01', new Date('2026-07-01'))).toBe(1)
   })
 })

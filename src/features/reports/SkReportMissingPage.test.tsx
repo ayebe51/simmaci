@@ -181,15 +181,15 @@ describe('SkReportMissingPage', () => {
       renderWithQueryClient(<SkReportMissingPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('MI Nurul Huda')).toBeInTheDocument()
+        expect(screen.getAllByText('MI Nurul Huda').length).toBeGreaterThan(0)
       })
 
-      // Verify school data is rendered
-      expect(screen.getByText('60710001')).toBeInTheDocument()
-      expect(screen.getByText('MTs Al-Ikhlas')).toBeInTheDocument()
-      expect(screen.getByText('MA Darul Ulum')).toBeInTheDocument()
-      expect(screen.getByText('Ahmad Fauzi, S.Pd.I')).toBeInTheDocument()
-      expect(screen.getByText('Budi Santoso, M.Pd')).toBeInTheDocument()
+      // Verify school data is rendered (desktop table + mobile card views)
+      expect(screen.getAllByText('60710001').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('MTs Al-Ikhlas').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('MA Darul Ulum').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('Ahmad Fauzi, S.Pd.I').length).toBeGreaterThan(0)
+      expect(screen.getAllByText('Budi Santoso, M.Pd').length).toBeGreaterThan(0)
     })
 
     it('displays total count in summary card', async () => {
@@ -213,7 +213,7 @@ describe('SkReportMissingPage', () => {
       renderWithQueryClient(<SkReportMissingPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('MA Darul Ulum')).toBeInTheDocument()
+        expect(screen.getAllByText('MA Darul Ulum').length).toBeGreaterThan(0)
       })
 
       // Null NPSN, kepala_madrasah should render as "-"
@@ -231,7 +231,7 @@ describe('SkReportMissingPage', () => {
       renderWithQueryClient(<SkReportMissingPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('MI Nurul Huda')).toBeInTheDocument()
+        expect(screen.getAllByText('MI Nurul Huda').length).toBeGreaterThan(0)
       })
 
       // The initial call should have been made
@@ -244,7 +244,7 @@ describe('SkReportMissingPage', () => {
       renderWithQueryClient(<SkReportMissingPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('MI Nurul Huda')).toBeInTheDocument()
+        expect(screen.getAllByText('MI Nurul Huda').length).toBeGreaterThan(0)
       })
 
       // Change start date
@@ -350,7 +350,7 @@ describe('SkReportMissingPage', () => {
       renderWithQueryClient(<SkReportMissingPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('MI Nurul Huda')).toBeInTheDocument()
+        expect(screen.getAllByText('MI Nurul Huda').length).toBeGreaterThan(0)
       })
 
       const downloadButton = screen.getByRole('button', { name: /download excel/i })
@@ -374,7 +374,7 @@ describe('SkReportMissingPage', () => {
       renderWithQueryClient(<SkReportMissingPage />)
 
       await waitFor(() => {
-        expect(screen.getByText('MI Nurul Huda')).toBeInTheDocument()
+        expect(screen.getAllByText('MI Nurul Huda').length).toBeGreaterThan(0)
       })
 
       const printButton = screen.getByRole('button', { name: /pdf \/ print/i })

@@ -139,6 +139,6 @@ describe('JenjangSummaryCards', () => {
     render(<JenjangSummaryCards data={mockData} onSelectJenjang={vi.fn()} />);
 
     const buttons = screen.getAllByRole('button');
-    expect(buttons).toHaveLength(6);
+    expect(buttons).toHaveLength(9);
   });
 });

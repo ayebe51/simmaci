@@ -24,6 +24,7 @@
 import { describe, it, expect, beforeEach } from 'vitest'
 import { reportApi, schoolApi, authApi } from '@/lib/api'
 import fc from 'fast-check'
+import * as XLSX from 'xlsx'
 
 describe('Preservation Property Tests - Laporan SK Data Sync', () => {
   
@@ -102,7 +103,6 @@ describe('Preservation Property Tests - Laporan SK Data Sync', () => {
       console.log('\n=== Preservation Test: Export Excel Functionality ===')
       
       // Verify XLSX library is available (used by SkReportPageSimple.tsx:73)
-      const XLSX = require('xlsx')
       expect(XLSX).toBeDefined()
       expect(typeof XLSX.utils.book_new).toBe('function')
       expect(typeof XLSX.utils.json_to_sheet).toBe('function')
@@ -120,8 +120,6 @@ describe('Preservation Property Tests - Laporan SK Data Sync', () => {
      * Generates random report data and verifies the export logic can handle it.
      */
     it('should preserve: Excel export handles various data formats', () => {
-      const XLSX = require('xlsx')
-      
       fc.assert(
         fc.property(
           fc.array(

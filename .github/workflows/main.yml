@@ -30,6 +30,15 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
 
     defaults:
       run:
@@ -42,7 +51,7 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: '8.3'
-        extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, bcmath, gd, zip
+        extensions: mbstring, xml, ctype, iconv, intl, pdo_pgsql, bcmath, gd, zip, redis
         coverage: none
 
     - name: Install Dependencies
@@ -56,6 +65,8 @@ jobs:
         sed -i 's/DB_USERNAME=.*/DB_USERNAME=postgres/' .env
         sed -i 's/DB_PASSWORD=.*/DB_PASSWORD=secret/' .env
         sed -i 's/DB_HOST=.*/DB_HOST=127.0.0.1/' .env
+        sed -i 's/REDIS_HOST=.*/REDIS_HOST=127.0.0.1/' .env
+        sed -i 's/REDIS_PASSWORD=.*/REDIS_PASSWORD=null/' .env
         sed -i 's/FILESYSTEM_DISK=.*/FILESYSTEM_DISK=local/' .env
         sed -i 's/SESSION_DRIVER=.*/SESSION_DRIVER=array/' .env
         sed -i 's/QUEUE_CONNECTION=.*/QUEUE_CONNECTION=sync/' .env
@@ -65,13 +76,31 @@ jobs:
     - name: Dump Autoload
       run: composer dump-autoload
 
-    - name: Run Migrations
+    - name: Run Migrations (PostgreSQL 16)
       run: php artisan migrate --force
 
-    - name: Execute Tests
+    - name: Execute Unit & Feature Tests
       run: php artisan test
 
-  # 2. ── Frontend CI (Build Verification) ────────────────
+    - name: Execute PostgreSQL 16 Fail-Closed RLS Integration Tests
+      env:
+        DB_CONNECTION: pgsql
+        DB_HOST: 127.0.0.1
+        DB_PORT: 5432
+        DB_DATABASE: sim_maarif_test
+        DB_USERNAME: postgres
+        DB_PASSWORD: secret
+      run: php artisan test tests/Feature/PpdbRlsFailClosedPostgresTest.php
+
+    - name: Execute Redis 7 Cache & Distributed Lock Integration Tests
+      env:
+        CACHE_STORE: redis
+        REDIS_HOST: 127.0.0.1
+        REDIS_PORT: 6379
+        REDIS_PASSWORD: ""
+      run: php artisan test tests/Feature/RedisIntegrationTest.php
+
+  # 2. ── Frontend CI (Typecheck, Lint, Full Vitest & Build) ──
   frontend-build:
     name: "Frontend CI (Node 20)"
     runs-on: ubuntu-latest
@@ -86,14 +115,16 @@ jobs:
         cache: 'npm'
 
     - name: Install Dependencies
-      run: npm install
+      run: npm ci
+
+    - name: TypeScript Typecheck
+      run: npm run typecheck
 
     - name: Linting
       run: npm run lint
-      continue-on-error: true
 
-    - name: Frontend Unit Tests (Offline Queue & Sync)
-      run: npm run test:offline
+    - name: Frontend Test Suite (All Vitest-Discovered Tests)
+      run: npm run test:run
 
     - name: Production Build
       run: npm run build

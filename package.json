@@ -9,11 +9,13 @@
     "dev": "vite",
     "prebuild": "node scripts/generate-version.js",
     "build": "vite build",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",
+    "test:run": "vitest run",
     "test:offline": "vitest run src/lib/__tests__/offlineQueue.test.ts",
-    "test:all": "npm run test:offline && npm run build",
+    "test:all": "npm run typecheck && npm run lint && npm run test:run && npm run build",
     "test:e2e": "playwright test"
   },
   "dependencies": {

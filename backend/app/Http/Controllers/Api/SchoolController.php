@@ -447,11 +447,14 @@ class SchoolController extends Controller
                     }
 
                 } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('[SchoolImport] Row failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                        'row' => $index + 1,
+                    ]));
                     $errors[] = [
                         'row' => $index + 1,
                         'name' => (string)($row['nama_sekolah'] ?? $row['nama'] ?? 'Unknown'), 
                         'identifier' => "NSM: ".($nsm ?? '-').", NPSN: ".($npsn ?? '-'),
-                        'error' => $e->getMessage()
+                        'error' => \App\Support\ErrorSanitizer::safeRowError($e, 'Gagal memproses baris data sekolah.')
                     ];
                 }
             }
@@ -463,10 +466,17 @@ class SchoolController extends Controller
                 'summary' => "Selesai: Simpan Baru $created, Update $updated, Gagal " . count($errors)
             ]);
         } catch (\Throwable $e) {
-            \Log::error("Import schools crash: " . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            $correlationId = \App\Support\ErrorSanitizer::correlationId($request);
+            \Log::error("Import schools crash: " . \App\Support\ErrorSanitizer::redact($e->getMessage()), [
+                'correlation_id' => $correlationId,
+                'trace' => $e->getTraceAsString(),
+            ]);
             return response()->json([
-                'error' => 'Fatal error: ' . $e->getMessage(),
-                'trace' => config('app.debug') ? $e->getTraceAsString() : null
+                'success'        => false,
+                'error'          => 'Terjadi kesalahan sistem saat mengimpor data sekolah.',
+                'message'        => 'Terjadi kesalahan sistem saat mengimpor data sekolah.',
+                'error_code'     => 'SCHOOL_IMPORT_ERROR',
+                'correlation_id' => $correlationId,
             ], 500);
         }
     }

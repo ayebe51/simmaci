@@ -420,9 +420,9 @@ class SkDocumentController extends Controller
             return response()->json($skDocument->fresh());
         } catch (\Illuminate\Database\QueryException $e) {
             if ($e->getCode() == '23505') { // Postgres Unique violation
+                \Illuminate\Support\Facades\Log::warning('[SkDocument] Duplicate nomor_sk on update', \App\Support\ErrorSanitizer::logContext($e, $request));
                 return response()->json([
                     'message' => 'Gagal memperbarui SK. Nomor SK sudah digunakan oleh dokumen lain.',
-                    'error' => $e->getMessage()
                 ], 400);
             }
             throw $e;
@@ -507,7 +507,10 @@ class SkDocumentController extends Controller
                     $created++;
                 }
             } catch (\Throwable $e) {
-                $errors[] = ['nomor' => $doc['nomor_sk'], 'error' => $e->getMessage()];
+                \Illuminate\Support\Facades\Log::warning('[SkDocument] bulkCreate row failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                    'nomor' => $doc['nomor_sk'] ?? null,
+                ]));
+                $errors[] = ['nomor' => $doc['nomor_sk'], 'error' => \App\Support\ErrorSanitizer::safeRowError($e, 'Gagal menyimpan dokumen SK.')];
             }
         }
 
@@ -681,7 +684,10 @@ class SkDocumentController extends Controller
 
                     $succeeded[] = $sk->id;
                 } catch (\Throwable $e) {
-                    $failed[] = ['id' => $sk->id, 'reason' => $e->getMessage()];
+                    \Illuminate\Support\Facades\Log::warning('[SkDocument] batchUpdateStatus item failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                        'sk_id' => $sk->id,
+                    ]));
+                    $failed[] = ['id' => $sk->id, 'reason' => \App\Support\ErrorSanitizer::safeRowError($e, 'Gagal memperbarui status SK.')];
                 }
             }
 
@@ -1735,11 +1741,11 @@ class SkDocumentController extends Controller
                 $skipped++;
                 $rejectedRows[] = [
                     'nama'   => $doc['nama'] ?? 'unknown',
-                    'alasan' => 'Gagal diproses: ' . $e->getMessage(),
+                    'alasan' => \App\Support\ErrorSanitizer::safeRowError($e, 'Gagal memproses pengajuan SK.'),
                 ];
                 \Illuminate\Support\Facades\Log::warning('bulkRequest: skip row', [
                     'nama'  => $doc['nama'] ?? 'unknown',
-                    'error' => $e->getMessage(),
+                    'error' => \App\Support\ErrorSanitizer::redact($e->getMessage()),
                 ]);
             }
         }

@@ -516,8 +516,15 @@ LP Ma'arif NU Cilacap";
                 'data' => $blast,
             ], 201);
         } catch (\Exception $e) {
+            $correlationId = \App\Support\ErrorSanitizer::correlationId($request);
+            \Illuminate\Support\Facades\Log::error('[REPORT_WA_BLAST_ERROR] Blast creation failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                'correlation_id' => $correlationId,
+            ]));
             return response()->json([
-                'message' => 'Terjadi kesalahan saat membuat WA Blast: ' . $e->getMessage(),
+                'success'        => false,
+                'message'        => 'Terjadi kesalahan saat membuat WA Blast. Silakan coba lagi.',
+                'error_code'     => 'REPORT_WA_BLAST_ERROR',
+                'correlation_id' => $correlationId,
             ], 500);
         }
     }

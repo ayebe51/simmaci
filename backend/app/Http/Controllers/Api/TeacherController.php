@@ -970,10 +970,13 @@ class TeacherController extends Controller
                 
                 $created++;
             } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[TeacherImport] Row failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                    'row' => $index + 1,
+                ]));
                 $errors[] = [
                     'row' => $index + 1,
                     'nuptk' => (string)($row['nuptk'] ?? $row['NUPTK'] ?? 'empty'), 
-                    'error' => $e->getMessage()
+                    'error' => \App\Support\ErrorSanitizer::safeRowError($e, 'Gagal memproses baris data guru.')
                 ];
                 continue; // pastikan loop berlanjut
             }

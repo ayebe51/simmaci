@@ -276,10 +276,13 @@ class StudentController extends Controller
                 }
                 $created++;
             } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('[StudentImport] Row failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                    'row' => $index + 1,
+                ]));
                 $errors[] = [
                     'row' => $index + 1,
                     'nisn' => (string)($row['nisn'] ?? $row['NISN'] ?? 'empty'), 
-                    'error' => $e->getMessage()
+                    'error' => \App\Support\ErrorSanitizer::safeRowError($e, 'Gagal memproses baris data siswa.')
                 ];
             }
         }

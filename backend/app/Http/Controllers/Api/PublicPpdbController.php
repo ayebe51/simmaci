@@ -183,7 +183,7 @@ class PublicPpdbController extends Controller
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), null, 422);
         } catch (\Throwable $e) {
-            return $this->errorResponse('Terjadi kesalahan saat memproses pendaftaran: ' . $e->getMessage(), null, 500);
+            return $this->serverErrorResponse('Terjadi kesalahan saat memproses pendaftaran. Silakan coba lagi.', $e, 'PPDB_PUBLIC_REGISTER_ERROR');
         }
     }
 

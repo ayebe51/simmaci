@@ -240,7 +240,9 @@ class PpdbManagementController extends Controller
         } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), null, 422);
         } catch (\Throwable $e) {
-            return $this->errorResponse('Gagal melakukan sinkronisasi data siswa: ' . $e->getMessage(), null, 500);
+            return $this->serverErrorResponse('Gagal melakukan sinkronisasi data siswa. Silakan coba lagi.', $e, 'PPDB_REREGISTER_ERROR', 500, [
+                'registration_id' => $registration->id,
+            ]);
         }
     }
 

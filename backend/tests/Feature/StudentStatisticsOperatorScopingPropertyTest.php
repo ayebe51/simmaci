@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 3: Operator Tenant Scoping
  *
@@ -17,9 +19,8 @@ use Tests\TestCase;
  * associated school_id, returning zero results if no active students exist for that school.
  *
  * **Validates: Requirements 1.3, 6.5**
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsOperatorScopingPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -32,10 +33,9 @@ class StudentStatisticsOperatorScopingPropertyTest extends TestCase
      * Run 50+ iterations with randomized data.
      *
      * **Validates: Requirements 1.3, 6.5**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_operator_tenant_scoping(): void
     {
         $faker = Faker::create('id_ID');

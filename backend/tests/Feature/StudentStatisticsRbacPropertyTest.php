@@ -10,13 +10,14 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property-based tests for Student Statistics:
  * - Property 13: Percentage Calculation
  * - Property 12: Role-Based Access Control
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsRbacPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -37,10 +38,9 @@ class StudentStatisticsRbacPropertyTest extends TestCase
      * all percentages SHALL be 0.
      *
      * **Validates: Requirements 1.4**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_percentage_calculation(): void
     {
         $faker = Faker::create('id_ID');
@@ -123,10 +123,9 @@ class StudentStatisticsRbacPropertyTest extends TestCase
      * or operator. All other roles SHALL receive a 403 Forbidden response.
      *
      * **Validates: Requirements 6.4**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_role_based_access_control(): void
     {
         $faker = Faker::create('id_ID');

@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 2: Aggregation Counts Only Active Students
  *
@@ -18,9 +20,8 @@ use Tests\TestCase;
  * SHALL equal the total number of active students.
  *
  * **Validates: Requirements 1.1**
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsAggregationPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -41,10 +42,9 @@ class StudentStatisticsAggregationPropertyTest extends TestCase
      * Run 50+ iterations with randomized student data.
      *
      * **Validates: Requirements 1.1**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_aggregation_counts_only_active_students(): void
     {
         $faker = Faker::create('id_ID');

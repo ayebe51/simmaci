@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property-Based Tests for Export Sum Invariants and Alphabetical Sorting.
  *
@@ -16,9 +18,8 @@ use Tests\TestCase;
  * - Property 8: Per-Kelas Export Sum Invariant
  * - Property 10: Rekap Export Sum Invariant
  * - Property 11: Rekap Export Sorted Alphabetically
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsExportPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -38,10 +39,9 @@ class StudentStatisticsExportPropertyTest extends TestCase
      * the sum of all individual kelas jumlah_siswa values in the export.
      *
      * **Validates: Requirements 4.3**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_per_kelas_export_sum_invariant(): void
     {
         $faker = Faker::create('id_ID');
@@ -108,10 +108,9 @@ class StudentStatisticsExportPropertyTest extends TestCase
      * the sum of all individual madrasah jumlah_siswa values in the export.
      *
      * **Validates: Requirements 5.3**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_rekap_export_sum_invariant(): void
     {
         $faker = Faker::create('id_ID');
@@ -187,10 +186,9 @@ class StudentStatisticsExportPropertyTest extends TestCase
      * SHALL be sorted in ascending alphabetical order by nama.
      *
      * **Validates: Requirements 5.4**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_rekap_export_sorted_alphabetically(): void
     {
         $faker = Faker::create('id_ID');

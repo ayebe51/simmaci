@@ -10,6 +10,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 4: Privileged Roles See All Data
  *
@@ -18,9 +20,8 @@ use Tests\TestCase;
  * total count SHALL equal the sum of active students across all schools.
  *
  * **Validates: Requirements 1.2, 6.6**
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsPrivilegedRolesPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -40,10 +41,9 @@ class StudentStatisticsPrivilegedRolesPropertyTest extends TestCase
      * Assert: sum of all category jumlah_siswa equals total.
      *
      * **Validates: Requirements 1.2, 6.6**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_privileged_roles_see_all_data(): void
     {
         $faker = Faker::create('id_ID');

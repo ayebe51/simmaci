@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property-based tests for sorting invariants in StudentStatisticsService.
  *
@@ -16,9 +18,8 @@ use Tests\TestCase;
  * Property 7: Kelas Sorting with "Belum Ditentukan" Last
  *
  * Uses RefreshDatabase and Faker to generate randomized data across 50+ iterations.
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsSortingPropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -39,10 +40,9 @@ class StudentStatisticsSortingPropertyTest extends TestCase
      * consecutive pair (i, i+1), jumlah_siswa[i] >= jumlah_siswa[i+1].
      *
      * **Validates: Requirements 2.2**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_per_madrasah_results_sorted_descending_by_count(): void
     {
         $faker = Faker::create('id_ID');
@@ -102,10 +102,9 @@ class StudentStatisticsSortingPropertyTest extends TestCase
      * appear as the last entry regardless of its alphabetical position.
      *
      * **Validates: Requirements 3.4**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_kelas_sorting_with_belum_ditentukan_last(): void
     {
         $faker = Faker::create('id_ID');

@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Unit Tests for StudentStatisticsController
  *
@@ -16,9 +18,8 @@ use Tests\TestCase;
  * and tenant scoping for student statistics endpoints.
  *
  * Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsControllerTest extends TestCase
 {
     use RefreshDatabase;
@@ -27,9 +28,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: 401 for unauthenticated requests
      *
      * Validates: Requirement 6.1, 6.2
-     *
-     * @test
      */
+    #[Test]
     public function unauthenticated_requests_return_401(): void
     {
         $endpoints = [
@@ -51,9 +51,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: 403 for users with roles other than super_admin/admin_yayasan/operator
      *
      * Validates: Requirement 6.3, 6.4
-     *
-     * @test
      */
+    #[Test]
     public function forbidden_roles_return_403(): void
     {
         $forbiddenRoles = ['guru', 'kepala_sekolah', 'viewer', 'staff'];
@@ -75,9 +74,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: 200 with correct response structure for perJenjang endpoint
      *
      * Validates: Requirement 6.4, 1.1
-     *
-     * @test
      */
+    #[Test]
     public function per_jenjang_returns_correct_response_structure(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -119,9 +117,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: 400 for invalid jenjang parameter in madrasahByJenjang
      *
      * Validates: Requirement 6.3
-     *
-     * @test
      */
+    #[Test]
     public function invalid_jenjang_returns_400(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -144,9 +141,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: 404 for non-existent madrasah in perKelas
      *
      * Validates: Requirement 6.3
-     *
-     * @test
      */
+    #[Test]
     public function non_existent_madrasah_returns_404(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -165,9 +161,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: Operator scoping — only sees their school's data
      *
      * Validates: Requirement 6.5, 1.3
-     *
-     * @test
      */
+    #[Test]
     public function operator_only_sees_own_school_data(): void
     {
         $school1 = School::factory()->create(['jenjang' => 'MI']);
@@ -202,9 +197,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: Super_admin sees all data across schools
      *
      * Validates: Requirement 6.6, 1.2
-     *
-     * @test
      */
+    #[Test]
     public function super_admin_sees_all_data_across_schools(): void
     {
         $school1 = School::factory()->create(['jenjang' => 'MI']);
@@ -236,9 +230,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: admin_yayasan sees all data across schools
      *
      * Validates: Requirement 6.6, 1.2
-     *
-     * @test
      */
+    #[Test]
     public function admin_yayasan_sees_all_data_across_schools(): void
     {
         $school1 = School::factory()->create(['jenjang' => 'MA']);
@@ -267,9 +260,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: Valid jenjang values are accepted in madrasahByJenjang
      *
      * Validates: Requirement 6.4
-     *
-     * @test
      */
+    #[Test]
     public function valid_jenjang_values_return_200(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);
@@ -289,9 +281,8 @@ class StudentStatisticsControllerTest extends TestCase
      * Test: perKelas returns correct structure for existing madrasah
      *
      * Validates: Requirement 3.1, 3.2
-     *
-     * @test
      */
+    #[Test]
     public function per_kelas_returns_correct_structure_for_existing_madrasah(): void
     {
         $user = User::factory()->create(['role' => 'super_admin']);

@@ -5,6 +5,8 @@ namespace Tests\Unit\Services;
 use App\Services\NormalizationService;
 use PHPUnit\Framework\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 class NormalizationServiceTest extends TestCase
 {
     private NormalizationService $service;
@@ -15,10 +17,8 @@ class NormalizationServiceTest extends TestCase
         $this->service = new NormalizationService();
     }
 
-    /**
-     * @test
-     * @group school-normalization
-     */
+    #[Test]
+    #[Group('school-normalization')]
     public function it_normalizes_all_uppercase_school_names_to_title_case(): void
     {
         $result = $this->service->normalizeSchoolName('MI DARWATA GLEMPANG');
@@ -26,10 +26,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('MI Darwata Glempang', $result);
     }
 
-    /**
-     * @test
-     * @group school-normalization
-     */
+    #[Test]
+    #[Group('school-normalization')]
     public function it_normalizes_all_lowercase_school_names_to_title_case(): void
     {
         $result = $this->service->normalizeSchoolName('mi darwata glempang');
@@ -37,10 +35,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('MI Darwata Glempang', $result);
     }
 
-    /**
-     * @test
-     * @group school-normalization
-     */
+    #[Test]
+    #[Group('school-normalization')]
     public function it_normalizes_mixed_case_school_names_to_title_case(): void
     {
         $result = $this->service->normalizeSchoolName('mI dArWaTa gLeMpAnG');
@@ -48,10 +44,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('MI Darwata Glempang', $result);
     }
 
-    /**
-     * @test
-     * @group school-normalization
-     */
+    #[Test]
+    #[Group('school-normalization')]
     public function it_preserves_common_abbreviations_in_uppercase(): void
     {
         $testCases = [
@@ -70,10 +64,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group school-normalization
-     */
+    #[Test]
+    #[Group('school-normalization')]
     public function it_handles_school_names_with_special_characters(): void
     {
         $testCases = [
@@ -88,10 +80,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group teacher-normalization
-     */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_normalizes_teacher_names_with_single_degree(): void
     {
         $testCases = [
@@ -107,10 +97,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group teacher-normalization
-     */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_normalizes_teacher_names_with_multiple_degrees(): void
     {
         $testCases = [
@@ -127,10 +115,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group teacher-normalization
-     */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_normalizes_space_separated_degrees(): void
     {
         // Degrees written without dots, separated by spaces (common data entry mistake)
@@ -153,10 +139,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group teacher-normalization
-     */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_normalizes_teacher_names_without_degrees(): void
     {
         $testCases = [
@@ -171,10 +155,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group teacher-normalization
-     */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_handles_teacher_names_with_special_characters(): void
     {
         $testCases = [
@@ -190,10 +172,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group teacher-normalization
-     */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_handles_degrees_with_various_formats(): void
     {
         $testCases = [
@@ -212,10 +192,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_null_input_for_school_names(): void
     {
         $result = $this->service->normalizeSchoolName(null);
@@ -223,10 +201,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertNull($result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_null_input_for_teacher_names(): void
     {
         $result = $this->service->normalizeTeacherName(null);
@@ -234,10 +210,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertNull($result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_empty_string_for_school_names(): void
     {
         $result = $this->service->normalizeSchoolName('');
@@ -245,10 +219,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('', $result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_empty_string_for_teacher_names(): void
     {
         $result = $this->service->normalizeTeacherName('');
@@ -256,10 +228,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('', $result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_whitespace_only_strings_for_school_names(): void
     {
         $testCases = ['   ', "\t", "\n", "  \t  \n  "];
@@ -270,10 +240,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_whitespace_only_strings_for_teacher_names(): void
     {
         $testCases = ['   ', "\t", "\n", "  \t  \n  "];
@@ -284,10 +252,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_trims_leading_and_trailing_whitespace_for_school_names(): void
     {
         $result = $this->service->normalizeSchoolName('  MI Darwata Glempang  ');
@@ -295,10 +261,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('MI Darwata Glempang', $result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_trims_leading_and_trailing_whitespace_for_teacher_names(): void
     {
         $result = $this->service->normalizeTeacherName('  ahmad ayub s.pd  ');
@@ -306,10 +270,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('AHMAD AYUB, S.Pd.', $result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_single_word_school_names(): void
     {
         $result = $this->service->normalizeSchoolName('MADRASAH');
@@ -317,10 +279,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('Madrasah', $result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_single_word_teacher_names(): void
     {
         $result = $this->service->normalizeTeacherName('AHMAD');
@@ -328,10 +288,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('AHMAD', $result);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_names_with_numbers(): void
     {
         $schoolResult = $this->service->normalizeSchoolName('MI NEGERI 1 CILACAP');
@@ -341,10 +299,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('AHMAD 123, S.Pd.', $teacherResult);
     }
 
-    /**
-     * @test
-     * @group multibyte
-     */
+    #[Test]
+    #[Group('multibyte')]
     public function it_handles_multibyte_characters_correctly(): void
     {
         // Test with Indonesian characters that might have multibyte encoding
@@ -355,10 +311,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('MUḤAMMAD, S.Pd.', $teacherResult);
     }
 
-    /**
-     * @test
-     * @group comprehensive
-     */
+    #[Test]
+    #[Group('comprehensive')]
     public function it_handles_complex_real_world_examples(): void
     {
         // Complex school names
@@ -386,10 +340,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group attached-degrees
-     */
+    #[Test]
+    #[Group('attached-degrees')]
     public function it_splits_attached_three_character_degrees(): void
     {
         // Test 3-character degrees that are commonly attached to names
@@ -409,10 +361,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group attached-degrees
-     */
+    #[Test]
+    #[Group('attached-degrees')]
     public function it_does_not_split_names_that_look_like_degrees(): void
     {
         // Names that end with degree-like patterns but should NOT be split
@@ -431,10 +381,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group attached-degrees
-     */
+    #[Test]
+    #[Group('attached-degrees')]
     public function it_splits_attached_four_plus_character_degrees(): void
     {
         // Test 4+ character degrees that are attached to names
@@ -451,10 +399,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group idempotence
-     */
+    #[Test]
+    #[Group('idempotence')]
     public function it_maintains_idempotence_for_school_names(): void
     {
         $testCases = [
@@ -476,10 +422,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group idempotence
-     */
+    #[Test]
+    #[Group('idempotence')]
     public function it_maintains_idempotence_for_teacher_names(): void
     {
         // Use only names without degrees to avoid the comma/period parsing bug
@@ -503,9 +447,6 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group bug-condition-exploration
-     *
      * Bug Condition Exploration Test for missing S.I.Pust. degree recognition.
      * This test validates that SIPUST / S.I.Pust. is correctly normalized.
      *
@@ -514,6 +455,8 @@ class NormalizationServiceTest extends TestCase
      * Bug Condition: S.I.Pust. (Sarjana Ilmu Perpustakaan) was not in DEGREE_MAP,
      * causing the degree to be treated as part of the name rather than a recognized degree.
      */
+    #[Test]
+    #[Group('bug-condition-exploration')]
     public function it_normalizes_sipust_degree_correctly(): void
     {
         // Test Case 1: SIPUST (no dots) — raw abbreviation as commonly entered
@@ -541,10 +484,8 @@ class NormalizationServiceTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     * @group degree-recognition
-     */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_recognizes_all_supported_academic_degrees(): void
     {
         // Prefix degrees — appear before name
@@ -585,9 +526,6 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group bug-condition-exploration
-     * 
      * Bug Condition Exploration Test for missing degree recognition.
      * This test is EXPECTED TO FAIL on unfixed code - failure confirms the bug exists.
      * 
@@ -597,6 +535,8 @@ class NormalizationServiceTest extends TestCase
      * - DEGREE_MAP is missing entry for S.Pd.SD. (Sarjana Pendidikan SD)
      * - DEGREE_MAP has wrong canonical format for A.Md. (should be "A.Md." not "Amd.")
      */
+    #[Test]
+    #[Group('bug-condition-exploration')]
     public function it_normalizes_spdsd_and_amd_degrees_correctly(): void
     {
         // Test Case 1: S.Pd.SD. (Sarjana Pendidikan SD) - MISSING from DEGREE_MAP
@@ -621,9 +561,6 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group preservation
-     * 
      * Preservation Property Test for existing degree normalization.
      * This test verifies that existing degree normalization behavior is preserved.
      * These tests MUST PASS on unfixed code - this confirms baseline behavior to preserve.
@@ -634,6 +571,8 @@ class NormalizationServiceTest extends TestCase
      * the NormalizationService SHALL produce the same result, preserving all existing
      * degree normalization behavior.
      */
+    #[Test]
+    #[Group('preservation')]
     public function it_preserves_normalization_of_existing_degrees(): void
     {
         // Requirement 3.1: Existing degrees like S.Pd., M.Pd., Dr., Dra. continue to normalize correctly
@@ -670,15 +609,14 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group preservation
-     * 
      * Preservation Property Test for Amd.Keb. degree normalization.
      * 
      * **Validates: Requirement 3.2**
      * 
      * Property: Amd.Keb. (Ahli Madya Keperawatan) continues to normalize to "Amd.Keb."
      */
+    #[Test]
+    #[Group('preservation')]
     public function it_preserves_amd_keb_normalization(): void
     {
         $testCases = [
@@ -699,15 +637,14 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group preservation
-     * 
      * Preservation Property Test for names without degrees.
      * 
      * **Validates: Requirement 3.3**
      * 
      * Property: Names without degrees continue to convert to UPPERCASE.
      */
+    #[Test]
+    #[Group('preservation')]
     public function it_preserves_uppercase_conversion_for_names_without_degrees(): void
     {
         $testCases = [
@@ -729,15 +666,14 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group preservation
-     * 
      * Preservation Property Test for multiple degrees separation.
      * 
      * **Validates: Requirement 3.4**
      * 
      * Property: Multiple degrees continue to be separated with ", ".
      */
+    #[Test]
+    #[Group('preservation')]
     public function it_preserves_multiple_degrees_separation(): void
     {
         $testCases = [
@@ -759,9 +695,6 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group bug-condition-exploration
-     *
      * Bug Condition Exploration Test for missing A.Ma.Pd.SD. degree recognition.
      * This test is EXPECTED TO FAIL on unfixed code - failure confirms the bug exists.
      *
@@ -771,6 +704,8 @@ class NormalizationServiceTest extends TestCase
      * causing the degree to be unrecognized or incorrectly truncated to "A.Ma." because
      * the AMA key matches before AMAPDSD.
      */
+    #[Test]
+    #[Group('bug-condition-exploration')]
     public function it_normalizes_amapdsd_degree_correctly(): void
     {
         // Test Case 1: A.Ma.Pd.SD. (with dots) — canonical format input
@@ -785,15 +720,14 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group preservation
-     * 
      * Preservation Property Test for A.Ma.Pust. and A.Ma.Pd. degrees.
      * 
      * **Validates: Requirement 3.5**
      * 
      * Property: A.Ma.Pust. and A.Ma.Pd. continue to normalize correctly.
      */
+    #[Test]
+    #[Group('preservation')]
     public function it_preserves_ama_pust_and_ama_pd_normalization(): void
     {
         $testCases = [
@@ -814,10 +748,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group degree-recognition
-     */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_normalizes_shi_degree_correctly(): void
     {
         // S.H.I (Sarjana Hukum Islam)
@@ -834,10 +766,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group degree-recognition
-     */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_normalizes_spdsi_degree_correctly(): void
     {
         // S.Pd.Si. (Sarjana Pendidikan Sains)
@@ -853,10 +783,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group degree-recognition
-     */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_normalizes_spdsdi_degree_correctly(): void
     {
         // S.Pd.SD.I (Sarjana Pendidikan Sekolah Dasar Islam)
@@ -873,9 +801,6 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group degree-recognition
-     *
      * Regression test: "ST." at the start of a name (singkatan nama, name abbreviation)
      * must NOT be treated as the academic degree S.T. (Sarjana Teknik).
      *
@@ -884,6 +809,8 @@ class NormalizationServiceTest extends TestCase
      *
      * Expected: name stays as-is, only suffix degrees are normalized.
      */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_does_not_treat_name_abbreviation_st_as_degree(): void
     {
         $testCases = [
@@ -904,10 +831,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group degree-recognition
-     */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_does_not_confuse_shi_with_sh(): void
     {
         // S.H.I must not be confused with S.H. — longer key wins
@@ -918,10 +843,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertEquals('AHMAD, S.H.', $result, 'S.H. should remain S.H. when no I follows');
     }
 
-    /**
-     * @test
-     * @group degree-recognition
-     */
+    #[Test]
+    #[Group('degree-recognition')]
     public function it_does_not_confuse_spdsdi_with_spdsd(): void
     {
         // S.Pd.SD.I must not be confused with S.Pd.SD. — longer key wins
@@ -936,10 +859,8 @@ class NormalizationServiceTest extends TestCase
     // parseIndonesianDate
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_returns_iso_date_unchanged(): void
     {
         $this->assertSame('1990-05-12', $this->service->parseIndonesianDate('1990-05-12'));
@@ -947,20 +868,16 @@ class NormalizationServiceTest extends TestCase
         $this->assertSame('2000-01-01', $this->service->parseIndonesianDate('2000-01-01'));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_parses_yyyy_slash_mm_slash_dd(): void
     {
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('2020/12/13'));
         $this->assertSame('2024-02-05', $this->service->parseIndonesianDate('2024/2/5'));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_parses_indonesian_long_month_names(): void
     {
         $cases = [
@@ -984,10 +901,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_parses_indonesian_short_month_names(): void
     {
         $cases = [
@@ -1011,10 +926,8 @@ class NormalizationServiceTest extends TestCase
         }
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_parses_dd_dash_mm_dash_yyyy(): void
     {
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('13-12-2020'));
@@ -1022,10 +935,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertSame('2015-03-05', $this->service->parseIndonesianDate('5-3-2015'));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_parses_dd_slash_mm_slash_yyyy(): void
     {
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('13/12/2020'));
@@ -1033,10 +944,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertSame('2015-03-05', $this->service->parseIndonesianDate('5/3/2015'));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_parses_dd_dot_mm_dot_yyyy(): void
     {
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('13.12.2020'));
@@ -1044,10 +953,8 @@ class NormalizationServiceTest extends TestCase
         $this->assertSame('2015-03-05', $this->service->parseIndonesianDate('5.3.2015'));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_is_case_insensitive_for_month_names(): void
     {
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('13 desember 2020'));
@@ -1055,20 +962,16 @@ class NormalizationServiceTest extends TestCase
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('13 DES 2020'));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_trims_whitespace_before_parsing(): void
     {
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('  13 Desember 2020  '));
         $this->assertSame('2020-12-13', $this->service->parseIndonesianDate('  13-12-2020  '));
     }
 
-    /**
-     * @test
-     * @group date-parsing
-     */
+    #[Test]
+    #[Group('date-parsing')]
     public function it_returns_null_for_empty_or_null_input(): void
     {
         $this->assertNull($this->service->parseIndonesianDate(null));
@@ -1077,9 +980,6 @@ class NormalizationServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group teacher-normalization
-     *
      * Bug: "Mei Rahayu Ningsih, S.E." diubah menjadi "RAHAYU NINGSIH, M.E.I., S.E."
      * karena token "Mei" (tanpa titik) cocok dengan key "MEI" di DEGREE_MAP
      * (Magister Ekonomi Islam) sebelum nama dimulai (nameStarted = false).
@@ -1087,6 +987,8 @@ class NormalizationServiceTest extends TestCase
      * Fix: token tanpa titik TIDAK boleh dianggap gelar jika nameStarted = false
      * dan token tersebut bukan prefix degree (Dr./Dra./Prof.).
      */
+    #[Test]
+    #[Group('teacher-normalization')]
     public function it_does_not_parse_plain_name_words_as_degrees_before_name_starts(): void
     {
         // Kasus utama yang dilaporkan

@@ -37,7 +37,7 @@ class MeetingReportService
 
         // Configure PHPWord to use DomPDF renderer
         Settings::setPdfRendererName(Settings::PDF_RENDERER_DOMPDF);
-        Settings::setPdfRendererPath(base_path('vendor/dompdf/dompdf'));
+        $dompdfPathSet = Settings::setPdfRendererPath(base_path('vendor/dompdf/dompdf'));
 
         $phpWord = new PhpWord();
         $phpWord->setDefaultFontName('Calibri');
@@ -175,10 +175,13 @@ class MeetingReportService
         }
 
         // Save as PDF
-        $tempPath = tempnam(sys_get_temp_dir(), 'meeting_report_') . '.pdf';
+        $tempDir = is_writable(sys_get_temp_dir()) ? sys_get_temp_dir() : storage_path('framework/cache');
+        $tempPath = tempnam($tempDir, 'meeting_report_') . '.pdf';
 
         try {
-            $writer = IOFactory::createWriter($phpWord, 'PDF');
+            $writer = $dompdfPathSet
+                ? IOFactory::createWriter($phpWord, 'PDF')
+                : new \PhpOffice\PhpWord\Writer\PDF\DomPDF($phpWord);
             $writer->save($tempPath);
             $content = file_get_contents($tempPath);
         } finally {

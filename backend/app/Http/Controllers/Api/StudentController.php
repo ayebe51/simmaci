@@ -248,7 +248,7 @@ class StudentController extends Controller
                         // Integrity check: if existing student belongs to another school, reject row!
                         if ((int) $existingStudent->school_id !== (int) $actualSchoolId) {
                             $schoolName = $existingStudent->school?->nama ?? "School ID {$existingStudent->school_id}";
-                            throw new \Exception("Konflik Kepemilikan Data: Siswa dengan NISN {$nisn} sudah terdaftar pada {$schoolName}. Transfer antar madrasah wajib melalui prosedur mutasi resmi.");
+                            throw new \DomainException("Konflik Kepemilikan Data: Siswa dengan NISN {$nisn} sudah terdaftar pada {$schoolName}. Transfer antar madrasah wajib melalui prosedur mutasi resmi.");
                         }
 
                         // Same school: update existing student

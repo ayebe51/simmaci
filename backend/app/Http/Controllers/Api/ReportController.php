@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class ReportController extends Controller
 {
@@ -400,7 +401,7 @@ class ReportController extends Controller
      * Generates Excel file of jam'iyyah schools without SK submissions.
      * Same filters as skBelumMengajukan apply.
      */
-    public function exportSkBelumMengajukan(Request $request): BinaryFileResponse|JsonResponse
+    public function exportSkBelumMengajukan(Request $request): Response|BinaryFileResponse|JsonResponse
     {
         // Inline role check — only super_admin and admin_yayasan
         if (!in_array($request->user()->role, ['super_admin', 'admin_yayasan'])) {
@@ -419,9 +420,16 @@ class ReportController extends Controller
             );
 
             $filename = 'Laporan_Belum_Mengajukan_SK_' . now()->format('Y-m-d') . '.xlsx';
+            $content = Excel::raw($export, \Maatwebsite\Excel\Excel::XLSX);
 
-            return Excel::download($export, $filename);
+            return response($content, 200, [
+                'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+                'Content-Length' => strlen($content),
+            ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('[ReportController] exportSkBelumMengajukan failed', \App\Support\ErrorSanitizer::logContext($e, $request));
+
             return response()->json([
                 'message' => 'Gagal menghasilkan file Excel. Silakan coba lagi.',
             ], 500);

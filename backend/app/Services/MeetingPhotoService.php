@@ -179,7 +179,7 @@ class MeetingPhotoService
         $photos = $this->getPhotos($meeting);
 
         if ($photos->isEmpty()) {
-            throw new \Exception('Tidak ada foto untuk diunduh');
+            throw new \InvalidArgumentException('Tidak ada foto untuk diunduh');
         }
 
         $zipFilename = "rapat_{$meeting->id}_foto_" . now()->format('Y-m-d_H-i-s') . '.zip';

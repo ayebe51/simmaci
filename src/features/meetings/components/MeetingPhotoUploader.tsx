@@ -27,6 +27,29 @@ export const MeetingPhotoUploader: React.FC<MeetingPhotoUploaderProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const uploadMutation = useUploadMeetingPhotos();
 
+  const addFiles = useCallback((newFiles: File[]) => {
+    const validFiles = newFiles.filter((file) => {
+      if (!file.type.startsWith('image/')) {
+        toast.error(`${file.name} bukan file gambar`);
+        return false;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        // 10MB limit
+        toast.error(`${file.name} terlalu besar (max 10MB)`);
+        return false;
+      }
+      return true;
+    });
+
+    setFiles((prev) => [
+      ...prev,
+      ...validFiles.map((file) => ({
+        file,
+        caption: '',
+      })),
+    ]);
+  }, []);
+
   const handleDragOver = useCallback((e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(true);
@@ -51,35 +74,12 @@ export const MeetingPhotoUploader: React.FC<MeetingPhotoUploaderProps> = ({
     }
 
     addFiles(droppedFiles);
-  }, []);
+  }, [addFiles]);
 
   const handleFileSelect = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFiles = Array.from(e.target.files || []);
     addFiles(selectedFiles);
-  }, []);
-
-  const addFiles = (newFiles: File[]) => {
-    const validFiles = newFiles.filter((file) => {
-      if (!file.type.startsWith('image/')) {
-        toast.error(`${file.name} bukan file gambar`);
-        return false;
-      }
-      if (file.size > 10 * 1024 * 1024) {
-        // 10MB limit
-        toast.error(`${file.name} terlalu besar (max 10MB)`);
-        return false;
-      }
-      return true;
-    });
-
-    setFiles((prev) => [
-      ...prev,
-      ...validFiles.map((file) => ({
-        file,
-        caption: '',
-      })),
-    ]);
-  };
+  }, [addFiles]);
 
   const removeFile = (index: number) => {
     setFiles((prev) => prev.filter((_, i) => i !== index));

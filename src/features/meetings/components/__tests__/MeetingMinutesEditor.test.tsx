@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MeetingMinutesEditor } from '../MeetingMinutesEditor';
@@ -11,6 +11,33 @@ import { MeetingMinutesEditor } from '../MeetingMinutesEditor';
  */
 describe('MeetingMinutesEditor', () => {
   const mockOnSave = vi.fn();
+
+  beforeAll(() => {
+    const emptyRectList = {
+      length: 0,
+      item: () => null,
+      [Symbol.iterator]: function* () {},
+    } as unknown as DOMRectList;
+
+    if (!Element.prototype.getClientRects) {
+      Element.prototype.getClientRects = () => emptyRectList;
+    }
+    if (!Range.prototype.getClientRects) {
+      Range.prototype.getClientRects = () => emptyRectList;
+    }
+    if (!Range.prototype.getBoundingClientRect) {
+      Range.prototype.getBoundingClientRect = () => new DOMRect(0, 0, 0, 0);
+    }
+    if (!document.elementFromPoint) {
+      document.elementFromPoint = () => null;
+    }
+    if (!('getClientRects' in Text.prototype)) {
+      Object.defineProperty(Text.prototype, 'getClientRects', {
+        value: () => emptyRectList,
+        configurable: true,
+      });
+    }
+  });
 
   beforeEach(() => {
     mockOnSave.mockClear();
@@ -113,7 +140,7 @@ describe('MeetingMinutesEditor', () => {
       const editor = screen.getByRole('textbox', { hidden: true });
       await user.click(editor);
 
-      const listButton = screen.getByRole('button', { name: /list/i });
+      const listButton = screen.getByRole('button', { name: /bullet list/i });
       await user.click(listButton);
 
       expect(mockOnSave).not.toHaveBeenCalled();
@@ -150,7 +177,7 @@ describe('MeetingMinutesEditor', () => {
         />
       );
 
-      const saveButton = screen.getByRole('button', { name: /save/i });
+      const saveButton = screen.getByRole('button', { name: /simpan notulensi/i });
       await user.click(saveButton);
 
       expect(mockOnSave).toHaveBeenCalled();
@@ -208,7 +235,7 @@ describe('MeetingMinutesEditor', () => {
         />
       );
 
-      const saveButton = screen.getByRole('button', { name: /save/i });
+      const saveButton = screen.getByRole('button', { name: /menyimpan/i });
       expect(saveButton).toBeDisabled();
     });
 
@@ -221,7 +248,7 @@ describe('MeetingMinutesEditor', () => {
         />
       );
 
-      const saveButton = screen.getByRole('button', { name: /save/i });
+      const saveButton = screen.getByRole('button', { name: /simpan notulensi/i });
       expect(saveButton).not.toBeDisabled();
     });
   });

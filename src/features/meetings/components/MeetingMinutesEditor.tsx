@@ -114,6 +114,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 onClick={() => editor.chain().focus().toggleBold().run()}
                 disabled={!editor.can().chain().focus().toggleBold().run()}
                 title="Bold (Ctrl+B)"
+                aria-label="Bold"
               >
                 <Bold className="w-4 h-4" />
               </Button>
@@ -123,6 +124,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 onClick={() => editor.chain().focus().toggleItalic().run()}
                 disabled={!editor.can().chain().focus().toggleItalic().run()}
                 title="Italic (Ctrl+I)"
+                aria-label="Italic"
               >
                 <Italic className="w-4 h-4" />
               </Button>
@@ -137,6 +139,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 variant={editor.isActive('heading', { level: 2 }) ? 'default' : 'outline'}
                 onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
                 title="Heading 2"
+                aria-label="Heading 2"
               >
                 <Heading2 className="w-4 h-4" />
               </Button>
@@ -145,6 +148,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 variant={editor.isActive('heading', { level: 3 }) ? 'default' : 'outline'}
                 onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
                 title="Heading 3"
+                aria-label="Heading 3"
               >
                 <Heading3 className="w-4 h-4" />
               </Button>
@@ -159,6 +163,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 variant={editor.isActive('bulletList') ? 'default' : 'outline'}
                 onClick={() => editor.chain().focus().toggleBulletList().run()}
                 title="Bullet List"
+                aria-label="Bullet List"
               >
                 <List className="w-4 h-4" />
               </Button>
@@ -167,6 +172,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 variant={editor.isActive('orderedList') ? 'default' : 'outline'}
                 onClick={() => editor.chain().focus().toggleOrderedList().run()}
                 title="Ordered List"
+                aria-label="Ordered List"
               >
                 <ListOrdered className="w-4 h-4" />
               </Button>
@@ -181,6 +187,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 variant="outline"
                 onClick={handleAddLink}
                 title="Add Link"
+                aria-label="Add Link"
               >
                 <LinkIcon className="w-4 h-4" />
               </Button>
@@ -189,6 +196,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 variant="outline"
                 onClick={handleAddImage}
                 title="Add Image"
+                aria-label="Add Image"
               >
                 <ImageIcon className="w-4 h-4" />
               </Button>
@@ -204,6 +212,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 onClick={() => editor.chain().focus().undo().run()}
                 disabled={!editor.can().chain().focus().undo().run()}
                 title="Undo"
+                aria-label="Undo"
               >
                 <Undo2 className="w-4 h-4" />
               </Button>
@@ -213,6 +222,7 @@ export const MeetingMinutesEditor: React.FC<MeetingMinutesEditorProps> = ({
                 onClick={() => editor.chain().focus().redo().run()}
                 disabled={!editor.can().chain().focus().redo().run()}
                 title="Redo"
+                aria-label="Redo"
               >
                 <Redo2 className="w-4 h-4" />
               </Button>

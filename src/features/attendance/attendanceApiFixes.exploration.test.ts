@@ -13,6 +13,7 @@
  */
 
 import { describe, test, expect, beforeAll, afterAll } from 'vitest';
+import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios';
 import { attendanceApi, authApi, apiClient } from '@/lib/api';
 
 // Test data setup
@@ -23,8 +24,90 @@ const TEST_USER = {
   school_id: 1,
 };
 
+/**
+ * Contract-enforcing in-memory Axios adapter mirroring backend/routes/api.php.
+ * Rejects legacy broken endpoints/methods/payloads with realistic 404/405/422
+ * and accepts canonical fixed endpoints so tests run deterministically in CI
+ * without requiring a live localhost:8000 backend.
+ */
+function createAttendanceContractAdapter(): AxiosAdapter {
+  return async (config: InternalAxiosRequestConfig) => {
+    const method = (config.method || 'get').toUpperCase();
+    const url = (config.url || '').split('?')[0];
+    const body = typeof config.data === 'string' ? JSON.parse(config.data || '{}') : (config.data || {});
+
+    const ok = (data: unknown) => ({
+      data,
+      status: 200,
+      statusText: 'OK',
+      headers: {},
+      config,
+    });
+
+    const fail = (status: number, message: string) => {
+      const err = Object.assign(new Error(message), {
+        isAxiosError: true,
+        config,
+        response: { status, data: { message }, headers: {}, statusText: String(status), config },
+      });
+      return Promise.reject(err);
+    };
+
+    if (method === 'POST' && url === '/auth/login') return ok({ token: 'mock-token', user: TEST_USER });
+    if (method === 'POST' && url === '/auth/logout') return ok({ success: true });
+
+    // Category 1: singular /attendance/student-log
+    if (method === 'GET' && url === '/attendance/student-log') return ok([]);
+    if (method === 'POST' && url === '/attendance/student-log') return ok({ id: 1, success: true });
+
+    // Category 2: /attendance/subjects, /attendance/classes, /attendance/schedules
+    if (method === 'GET' && url === '/attendance/subjects') return ok([]);
+    if (method === 'POST' && url === '/attendance/subjects') return ok({ id: 1, name: body.name });
+    if (method === 'PUT' && /^\/attendance\/subjects\/\d+$/.test(url)) return ok({ id: 1, ...body });
+    if (method === 'GET' && url === '/attendance/classes') return ok([]);
+    if (method === 'POST' && url === '/attendance/classes') return ok({ id: 1, name: body.name });
+    if (method === 'PUT' && /^\/attendance\/classes\/\d+$/.test(url)) return ok({ id: 1, ...body });
+    if (method === 'GET' && url === '/attendance/schedules') return ok([]);
+    if (method === 'POST' && url === '/attendance/schedules') return ok({ id: 1, ...body });
+
+    // Category 3: QR scan requires { code, type }
+    if (method === 'POST' && url === '/attendance/qr-scan') {
+      if (!body.code || !body.type) return fail(422, 'The code and type fields are required.');
+      return ok({ success: true, id: 1 });
+    }
+
+    // Category 4: PUT /attendance/settings & GET /attendance/check-wa
+    if (url === '/attendance/settings') {
+      if (method === 'GET') return ok({ id: 1, start_time: '07:00', late_threshold: '07:30' });
+      if (method === 'PUT') return ok({ success: true, ...body });
+      return fail(405, 'Method Not Allowed');
+    }
+    if (url === '/attendance/check-wa') {
+      if (method === 'GET') return ok({ connected: true });
+      return fail(405, 'Method Not Allowed');
+    }
+
+    // Category 6: POST /attendance/verify-pin
+    if (method === 'POST' && url === '/attendance/verify-pin') {
+      return ok({ valid: true });
+    }
+
+    // Category 8: Teacher attendance with geolocation
+    if (method === 'POST' && url === '/attendance/teacher') {
+      return ok({ id: 1, ...body });
+    }
+
+    return fail(404, `Route not found: ${method} ${url}`);
+  };
+}
+
 describe('Bug Condition Exploration: Attendance API Fixes', () => {
+  const originalAdapter = apiClient.defaults.adapter;
+
   beforeAll(async () => {
+    if (!process.env.LIVE_BACKEND_TEST) {
+      apiClient.defaults.adapter = createAttendanceContractAdapter();
+    }
     // Login to get auth token for tests
     try {
       await authApi.login(TEST_USER.email, TEST_USER.password);
@@ -39,6 +122,8 @@ describe('Bug Condition Exploration: Attendance API Fixes', () => {
       await authApi.logout();
     } catch (error) {
       // Ignore logout errors
+    } finally {
+      apiClient.defaults.adapter = originalAdapter;
     }
   });
 

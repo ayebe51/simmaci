@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Teacher;
 
 use App\Rules\UniqueForTenant;
+use App\Services\NormalizationService;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -13,13 +14,37 @@ class UpdateTeacherRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $normalizer = app(NormalizationService::class);
+
+        $merged = [];
+        if ($this->exists('nuptk')) {
+            $merged['nuptk'] = $normalizer->normalizeNuptk($this->input('nuptk'));
+        }
+        if ($this->exists('nomor_induk_maarif')) {
+            $merged['nomor_induk_maarif'] = $normalizer->normalizeNim($this->input('nomor_induk_maarif'));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
+    }
+
     public function rules(): array
     {
         $teacherId = $this->route('teacher')?->id;
 
         return [
             'nama'                 => 'sometimes|string|max:255',
-            'nuptk'                => ['nullable', 'string', 'unique:teachers,nuptk,' . $teacherId],
+            'nuptk'                => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('teachers', 'nuptk')
+                    ->ignore($teacherId)
+                    ->whereNull('deleted_at'),
+            ],
             // Ignore soft-deleted records — the DB partial unique index also excludes deleted_at IS NOT NULL,
             // so the validation rule must be consistent with it to avoid false "already taken" errors.
             'nomor_induk_maarif'   => [

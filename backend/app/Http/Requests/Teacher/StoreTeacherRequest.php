@@ -3,7 +3,9 @@
 namespace App\Http\Requests\Teacher;
 
 use App\Rules\UniqueForTenant;
+use App\Services\NormalizationService;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTeacherRequest extends FormRequest
 {
@@ -12,12 +14,39 @@ class StoreTeacherRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    protected function prepareForValidation(): void
+    {
+        $normalizer = app(NormalizationService::class);
+
+        $merged = [];
+        if ($this->exists('nuptk')) {
+            $merged['nuptk'] = $normalizer->normalizeNuptk($this->input('nuptk'));
+        }
+        if ($this->exists('nomor_induk_maarif')) {
+            $merged['nomor_induk_maarif'] = $normalizer->normalizeNim($this->input('nomor_induk_maarif'));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'nama'                 => 'required|string|max:255',
-            'nuptk'                => ['nullable', 'string', 'unique:teachers,nuptk'],
-            'nomor_induk_maarif'   => ['nullable', 'string', 'unique:teachers,nomor_induk_maarif'],
+            'nuptk'                => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('teachers', 'nuptk')->whereNull('deleted_at'),
+            ],
+            'nomor_induk_maarif'   => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('teachers', 'nomor_induk_maarif')->whereNull('deleted_at'),
+            ],
             'nip'                  => 'nullable|string',
             'jenis_kelamin'        => 'nullable|in:L,P',
             'tempat_lahir'         => 'nullable|string|max:100',

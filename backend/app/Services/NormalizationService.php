@@ -1148,4 +1148,27 @@ class NormalizationService
 
         return $cleaned !== '' ? $cleaned : null;
     }
+
+    /**
+     * Normalize NUPTK by trimming whitespace, stripping leading Excel apostrophes,
+     * and removing common digit separators (spaces, dots, hyphens) when numeric.
+     *
+     * Returns null for null/empty/whitespace-only inputs.
+     * Preserves non-numeric invalid strings (trimmed) so validation/audit can flag them.
+     */
+    public function normalizeNuptk(?string $nuptk): ?string
+    {
+        if ($nuptk === null) {
+            return null;
+        }
+
+        $trimmed = ltrim(trim($nuptk), "'");
+        if ($trimmed === '') {
+            return null;
+        }
+
+        $withoutSeparators = preg_replace('/[\s.\-]+/', '', $trimmed) ?? $trimmed;
+
+        return $withoutSeparators !== '' ? $withoutSeparators : null;
+    }
 }

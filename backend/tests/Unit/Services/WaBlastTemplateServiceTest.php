@@ -9,6 +9,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * WaBlastTemplateServiceTest
  *
@@ -120,10 +122,8 @@ class WaBlastTemplateServiceTest extends TestCase
     // Unit Tests: Basic CRUD Operations
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_creates_a_template_with_valid_data(): void
     {
         $data = [
@@ -144,10 +144,8 @@ class WaBlastTemplateServiceTest extends TestCase
         ]);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_throws_validation_exception_when_creating_duplicate_name(): void
     {
         $data = [
@@ -168,10 +166,8 @@ class WaBlastTemplateServiceTest extends TestCase
         ]);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_checks_uniqueness_case_insensitively(): void
     {
         $data = [
@@ -193,10 +189,8 @@ class WaBlastTemplateServiceTest extends TestCase
         ]);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_updates_a_template(): void
     {
         $template = $this->service->create([
@@ -219,10 +213,8 @@ class WaBlastTemplateServiceTest extends TestCase
         ]);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_allows_updating_to_same_name(): void
     {
         $template = $this->service->create([
@@ -241,10 +233,8 @@ class WaBlastTemplateServiceTest extends TestCase
         $this->assertEquals('Updated body', $updated->body);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_throws_validation_exception_when_updating_to_existing_name(): void
     {
         $template1 = $this->service->create([
@@ -268,10 +258,8 @@ class WaBlastTemplateServiceTest extends TestCase
         ]);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_deletes_a_template(): void
     {
         $template = $this->service->create([
@@ -287,10 +275,8 @@ class WaBlastTemplateServiceTest extends TestCase
         ]);
     }
 
-    /**
-     * @test
-     * @group template-crud
-     */
+    #[Test]
+    #[Group('template-crud')]
     public function it_lists_all_templates(): void
     {
         $this->service->create([
@@ -317,9 +303,6 @@ class WaBlastTemplateServiceTest extends TestCase
     // ─────────────────────────────────────────────────────────────────────────
 
     /**
-     * @test
-     * @group property-6
-     *
      * Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
      *
      * Validates: Requirements 11.2, 11.4
@@ -331,6 +314,8 @@ class WaBlastTemplateServiceTest extends TestCase
      * Runs 100 iterations with randomly generated template names and bodies to
      * verify data consistency across the full input space.
      */
+    #[Test]
+    #[Group('property-6')]
     public function property_6_template_round_trip_preserves_data_consistency(): void
     {
         // Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
@@ -388,9 +373,6 @@ class WaBlastTemplateServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-6
-     *
      * Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
      *
      * Validates: Requirements 11.2, 11.4
@@ -401,6 +383,8 @@ class WaBlastTemplateServiceTest extends TestCase
      *
      * Runs 100 iterations with randomly generated bodies containing template variables.
      */
+    #[Test]
+    #[Group('property-6')]
     public function property_6_template_round_trip_preserves_template_variables(): void
     {
         // Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
@@ -448,9 +432,6 @@ class WaBlastTemplateServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-6
-     *
      * Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
      *
      * Validates: Requirements 11.2, 11.4
@@ -460,6 +441,8 @@ class WaBlastTemplateServiceTest extends TestCase
      *
      * Runs 100 iterations to verify update operations maintain data consistency.
      */
+    #[Test]
+    #[Group('property-6')]
     public function property_6_template_round_trip_after_update_preserves_new_data(): void
     {
         // Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
@@ -511,9 +494,6 @@ class WaBlastTemplateServiceTest extends TestCase
     }
 
     /**
-     * @test
-     * @group property-6
-     *
      * Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
      *
      * Validates: Requirements 11.2, 11.4
@@ -524,6 +504,8 @@ class WaBlastTemplateServiceTest extends TestCase
      *
      * Runs 100 iterations with bodies containing various special characters.
      */
+    #[Test]
+    #[Group('property-6')]
     public function property_6_template_round_trip_preserves_special_characters(): void
     {
         // Feature: wa-blast, Property 6: Template round-trip menjaga konsistensi data
@@ -561,10 +543,8 @@ class WaBlastTemplateServiceTest extends TestCase
     // Edge Cases
     // ─────────────────────────────────────────────────────────────────────────
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_very_long_template_name(): void
     {
         $longName = str_repeat('A', 255);  // Maximum length
@@ -578,10 +558,8 @@ class WaBlastTemplateServiceTest extends TestCase
         $this->assertEquals($longName, $template->name);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_very_long_template_body(): void
     {
         $longBody = str_repeat('Lorem ipsum dolor sit amet. ', 500);  // ~14,000 chars
@@ -595,10 +573,8 @@ class WaBlastTemplateServiceTest extends TestCase
         $this->assertEquals($longBody, $template->body);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_handles_template_with_only_template_variables(): void
     {
         $template = $this->service->create([
@@ -610,10 +586,8 @@ class WaBlastTemplateServiceTest extends TestCase
         $this->assertEquals('{{nama}} {{nama_sekolah}}', $template->body);
     }
 
-    /**
-     * @test
-     * @group edge-cases
-     */
+    #[Test]
+    #[Group('edge-cases')]
     public function it_allows_creating_template_after_deleting_one_with_same_name(): void
     {
         $name = 'Reusable Name';

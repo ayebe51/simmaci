@@ -38,6 +38,10 @@ $app = Application::configure(basePath: dirname(__DIR__))
         // this app uses token-based auth (Bearer), not cookie/session auth.
         // Adding it causes "CSRF token mismatch" errors on login.
 
+        $middleware->api(prepend: [
+            \App\Http\Middleware\AssignCorrelationId::class,
+        ]);
+
         $middleware->alias([
             'verified'     => \App\Http\Middleware\EnsureEmailIsVerified::class,
             'tenant'       => \App\Http\Middleware\TenantScope::class,
@@ -48,7 +52,38 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+        $exceptions->render(function (\Throwable $e, \Illuminate\Http\Request $request) {
+            if (! $request->is('api/*') && ! $request->expectsJson()) {
+                return null;
+            }
+
+            if (
+                $e instanceof \Illuminate\Validation\ValidationException ||
+                $e instanceof \Illuminate\Auth\AuthenticationException ||
+                $e instanceof \Illuminate\Auth\Access\AuthorizationException ||
+                $e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface
+            ) {
+                return null;
+            }
+
+            $correlationId = \App\Support\ErrorSanitizer::correlationId($request);
+
+            \Illuminate\Support\Facades\Log::error(
+                '[INTERNAL_ERROR] Unhandled API exception',
+                \App\Support\ErrorSanitizer::logContext($e, $request, [
+                    'error_code'     => 'INTERNAL_ERROR',
+                    'correlation_id' => $correlationId,
+                ])
+            );
+
+            return response()->json([
+                'success'        => false,
+                'message'        => 'Terjadi kesalahan internal pada server.',
+                'error_code'     => 'INTERNAL_ERROR',
+                'correlation_id' => $correlationId,
+                'errors'         => null,
+            ], 500)->header('X-Correlation-ID', $correlationId);
+        });
     })->create();
 
 return $app;

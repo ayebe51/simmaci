@@ -5,6 +5,8 @@ namespace Tests\Unit\Services;
 use App\Services\StudentStatisticsService;
 use PHPUnit\Framework\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 class StudentStatisticsServiceTest extends TestCase
 {
     private StudentStatisticsService $service;
@@ -17,38 +19,30 @@ class StudentStatisticsServiceTest extends TestCase
 
     // ── categorizeJenjang tests ──
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_null_jenjang_as_tidak_terdefinisi(): void
     {
         $this->assertEquals('Tidak Terdefinisi', $this->service->categorizeJenjang(null));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_empty_string_jenjang_as_tidak_terdefinisi(): void
     {
         $this->assertEquals('Tidak Terdefinisi', $this->service->categorizeJenjang(''));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_whitespace_only_jenjang_as_tidak_terdefinisi(): void
     {
         $this->assertEquals('Tidak Terdefinisi', $this->service->categorizeJenjang('   '));
         $this->assertEquals('Tidak Terdefinisi', $this->service->categorizeJenjang("\t"));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_ra_case_insensitive(): void
     {
         $this->assertEquals('RA', $this->service->categorizeJenjang('RA'));
@@ -57,10 +51,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('RA', $this->service->categorizeJenjang('rA'));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_mi_case_insensitive(): void
     {
         $this->assertEquals('MI', $this->service->categorizeJenjang('MI'));
@@ -68,10 +60,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('MI', $this->service->categorizeJenjang('Mi'));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_mts_case_insensitive(): void
     {
         $this->assertEquals('MTs', $this->service->categorizeJenjang('MTs'));
@@ -80,10 +70,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('MTs', $this->service->categorizeJenjang('Mts'));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_ma_case_insensitive(): void
     {
         $this->assertEquals('MA', $this->service->categorizeJenjang('MA'));
@@ -91,10 +79,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('MA', $this->service->categorizeJenjang('Ma'));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_categorizes_unknown_jenjang_as_lainnya(): void
     {
         $this->assertEquals('Lainnya', $this->service->categorizeJenjang('SD'));
@@ -104,10 +90,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('Lainnya', $this->service->categorizeJenjang('random'));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_trims_jenjang_before_categorizing(): void
     {
         $this->assertEquals('RA', $this->service->categorizeJenjang(' RA '));
@@ -118,28 +102,22 @@ class StudentStatisticsServiceTest extends TestCase
 
     // ── normalizeKelas tests ──
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_normalizes_null_kelas_to_belum_ditentukan(): void
     {
         $this->assertEquals('Belum Ditentukan', $this->service->normalizeKelas(null));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_normalizes_empty_kelas_to_belum_ditentukan(): void
     {
         $this->assertEquals('Belum Ditentukan', $this->service->normalizeKelas(''));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_normalizes_whitespace_only_kelas_to_belum_ditentukan(): void
     {
         $this->assertEquals('Belum Ditentukan', $this->service->normalizeKelas('   '));
@@ -148,10 +126,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('Belum Ditentukan', $this->service->normalizeKelas("  \t  \n  "));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_trims_valid_kelas_values(): void
     {
         $this->assertEquals('1A', $this->service->normalizeKelas(' 1A '));
@@ -159,10 +135,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertEquals('X IPA 1', $this->service->normalizeKelas(' X IPA 1 '));
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_returns_kelas_value_as_is_when_valid(): void
     {
         $this->assertEquals('1A', $this->service->normalizeKelas('1A'));
@@ -173,10 +147,8 @@ class StudentStatisticsServiceTest extends TestCase
 
     // ── generateExportFilename tests ──
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_generates_filename_with_sanitized_identifier(): void
     {
         $result = $this->service->generateExportFilename('Jumlah_Siswa', 'MI Nurul Huda');
@@ -185,10 +157,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertStringEndsWith('.xlsx', $result);
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_replaces_special_characters_with_underscores(): void
     {
         $result = $this->service->generateExportFilename('Rekap_Siswa', "MI Al-Hikmah Nu'man");
@@ -198,10 +168,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertStringStartsWith('Rekap_Siswa_MI_Al_Hikmah_Nu_man_', $result);
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_replaces_slashes_in_filename(): void
     {
         $result = $this->service->generateExportFilename('Jumlah_Siswa', 'MI/MTs Terpadu');
@@ -210,10 +178,8 @@ class StudentStatisticsServiceTest extends TestCase
         $this->assertStringStartsWith('Jumlah_Siswa_MI_MTs_Terpadu_', $result);
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_appends_timestamp_in_correct_format(): void
     {
         $result = $this->service->generateExportFilename('Jumlah_Siswa', 'MI Test');
@@ -225,10 +191,8 @@ class StudentStatisticsServiceTest extends TestCase
         );
     }
 
-    /**
-     * @test
-     * @group student-statistics
-     */
+    #[Test]
+    #[Group('student-statistics')]
     public function it_collapses_multiple_underscores(): void
     {
         $result = $this->service->generateExportFilename('Jumlah_Siswa', 'MI   Test---School');

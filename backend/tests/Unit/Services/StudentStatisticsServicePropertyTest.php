@@ -6,14 +6,15 @@ use App\Services\StudentStatisticsService;
 use Faker\Factory as Faker;
 use PHPUnit\Framework\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property-based tests for StudentStatisticsService.
  *
  * Uses Faker to generate 100+ randomized inputs per property test,
  * validating universal correctness properties across all valid inputs.
- *
- * @group student-statistics
  */
+#[Group('student-statistics')]
 class StudentStatisticsServicePropertyTest extends TestCase
 {
     private StudentStatisticsService $service;
@@ -33,10 +34,9 @@ class StudentStatisticsServicePropertyTest extends TestCase
      * pattern {prefix}_{sanitized_name}_{YYYYMMdd_HHmmss}.xlsx.
      *
      * **Validates: Requirements 4.4**
-     *
-     * @test
-     * @group student-statistics
      */
+    #[Test]
+    #[Group('student-statistics')]
     public function property_export_filename_sanitization(): void
     {
         $faker = Faker::create('id_ID');

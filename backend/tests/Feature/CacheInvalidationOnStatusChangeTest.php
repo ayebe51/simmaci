@@ -14,6 +14,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 7: Cache invalidation on SK status change
  *
@@ -22,9 +24,8 @@ use Tests\TestCase;
  * 1 second of the status change.
  *
  * **Validates: Requirements 4.3**
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class CacheInvalidationOnStatusChangeTest extends TestCase
 {
     use RefreshDatabase;
@@ -36,10 +37,9 @@ class CacheInvalidationOnStatusChangeTest extends TestCase
      * Run 100 iterations with randomized school_ids and batch sizes.
      *
      * **Validates: Requirements 4.3**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_cache_invalidation_on_batch_approval(): void
     {
         $faker = Faker::create('id_ID');

@@ -13,11 +13,12 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property tests for batch approval query efficiency.
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class BatchApprovalQueryEfficiencyTest extends TestCase
 {
     use RefreshDatabase;
@@ -26,10 +27,9 @@ class BatchApprovalQueryEfficiencyTest extends TestCase
      * Property 1: Eager loading prevents N+1 queries
      *
      * **Validates: Requirements 1.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_eager_loading_prevents_n_plus_one_queries(): void
     {
         for ($iteration = 0; $iteration < 100; $iteration++) {
@@ -75,10 +75,9 @@ class BatchApprovalQueryEfficiencyTest extends TestCase
      * Run 100 iterations with randomized batch sizes.
      *
      * **Validates: Requirements 1.3, 1.4**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_bulk_insert_for_notifications_and_approval_histories(): void
     {
         for ($iteration = 0; $iteration < 100; $iteration++) {

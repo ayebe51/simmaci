@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 6: Dashboard cache serves within TTL
  *
@@ -19,9 +21,8 @@ use Tests\TestCase;
  * executing any database queries.
  *
  * **Validates: Requirements 4.2**
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class DashboardCacheTtlTest extends TestCase
 {
     use RefreshDatabase;
@@ -41,10 +42,9 @@ class DashboardCacheTtlTest extends TestCase
      * on the second call. Run 100 iterations with randomized user contexts.
      *
      * **Validates: Requirements 4.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_dashboard_cache_serves_within_ttl(): void
     {
         $faker = Faker::create('id_ID');
@@ -128,10 +128,9 @@ class DashboardCacheTtlTest extends TestCase
      * Property 6 (supplementary): Verify first call does execute DB queries
      *
      * This ensures the test setup is valid — the first call must hit the database.
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_first_call_executes_db_queries(): void
     {
         $faker = Faker::create('id_ID');

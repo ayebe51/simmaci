@@ -9,6 +9,8 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 8: Cache tenant isolation
  *
@@ -17,9 +19,8 @@ use Tests\TestCase;
  * that was cached by user B with a different scope.
  *
  * **Validates: Requirements 4.6**
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class DashboardCacheTenantIsolationTest extends TestCase
 {
     use RefreshDatabase;
@@ -31,10 +32,9 @@ class DashboardCacheTenantIsolationTest extends TestCase
      * Assert that cache keys for different (role, school_id) pairs are always distinct.
      *
      * **Validates: Requirements 4.6**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_cache_keys_are_distinct_for_different_role_school_combinations(): void
     {
         $faker = Faker::create('id_ID');
@@ -101,10 +101,9 @@ class DashboardCacheTenantIsolationTest extends TestCase
      * Cache data for user A, then verify user B with a different scope cannot read it.
      *
      * **Validates: Requirements 4.6**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_cache_read_isolation_between_different_scopes(): void
     {
         $faker = Faker::create('id_ID');

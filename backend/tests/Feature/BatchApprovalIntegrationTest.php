@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Integration test for batch approval end-to-end flow.
  *
@@ -21,10 +23,9 @@ use Tests\TestCase;
  * Tests boundary conditions and Redis fallback behavior.
  *
  * **Validates: Requirements 1.1, 1.5, 1.6, 1.7, 4.5**
- *
- * @group performance-optimization
- * @group integration
  */
+#[Group('performance-optimization')]
+#[Group('integration')]
 class BatchApprovalIntegrationTest extends TestCase
 {
     use RefreshDatabase;
@@ -50,9 +51,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test full end-to-end flow: submit batch → verify DB state → verify cache invalidated → verify response shape.
-     *
-     * @test
      */
+    #[Test]
     public function it_processes_batch_approval_end_to_end(): void
     {
         // Create SK documents with teachers
@@ -122,9 +122,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test that DB transaction ensures atomicity: all documents in a batch are updated together.
-     *
-     * @test
      */
+    #[Test]
     public function it_wraps_batch_operations_in_a_transaction(): void
     {
         // Create valid SK documents
@@ -168,9 +167,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test boundary: exactly 50 items succeeds.
-     *
-     * @test
      */
+    #[Test]
     public function it_accepts_batch_of_exactly_50_items(): void
     {
         $skIds = [];
@@ -207,9 +205,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test boundary: 51 items is rejected with validation error.
-     *
-     * @test
      */
+    #[Test]
     public function it_rejects_batch_of_51_items(): void
     {
         $skIds = [];
@@ -245,9 +242,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test partial failure: mix of valid and invalid IDs.
-     *
-     * @test
      */
+    #[Test]
     public function it_handles_partial_failure_with_mixed_valid_and_invalid_ids(): void
     {
         // Create 3 valid SK documents
@@ -303,9 +299,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test cache invalidation: all dashboard cache entries for affected school are cleared.
-     *
-     * @test
      */
+    #[Test]
     public function it_invalidates_dashboard_cache_for_affected_schools(): void
     {
         $endpoints = ['stats', 'school-stats', 'charts', 'sk-statistics', 'sk-trend', 'school-breakdown', 'school-statistics'];
@@ -355,9 +350,8 @@ class BatchApprovalIntegrationTest extends TestCase
     /**
      * Test Redis fallback: when Redis is unavailable, the system falls back to database cache
      * and continues to serve requests without raising exceptions.
-     *
-     * @test
      */
+    #[Test]
     public function it_falls_back_gracefully_when_redis_is_unavailable(): void
     {
         // Simulate Redis unavailability by using a mock that throws ConnectionException
@@ -420,9 +414,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test response shape matches expected format: { count: N, failed: [{id, reason}] }
-     *
-     * @test
      */
+    #[Test]
     public function it_returns_correct_response_shape(): void
     {
         $teacher = Teacher::factory()->create(['school_id' => $this->school->id]);
@@ -463,9 +456,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test that rejection with reason stores the rejection_reason in the database.
-     *
-     * @test
      */
+    #[Test]
     public function it_stores_rejection_reason_in_database(): void
     {
         $teacher = Teacher::factory()->create(['school_id' => $this->school->id]);
@@ -497,9 +489,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test that teacher is_verified is updated on approval.
-     *
-     * @test
      */
+    #[Test]
     public function it_verifies_teacher_on_approval(): void
     {
         $teacher = Teacher::factory()->create([
@@ -531,9 +522,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test that multiple schools' caches are invalidated when batch contains documents from different schools.
-     *
-     * @test
      */
+    #[Test]
     public function it_invalidates_cache_for_multiple_affected_schools(): void
     {
         $school2 = School::factory()->create();
@@ -583,9 +573,8 @@ class BatchApprovalIntegrationTest extends TestCase
 
     /**
      * Test that unauthorized roles cannot perform batch approval.
-     *
-     * @test
      */
+    #[Test]
     public function it_rejects_batch_approval_from_operator_role(): void
     {
         $teacher = Teacher::factory()->create(['school_id' => $this->school->id]);

@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 16: School name cache prevents N queries
  *
@@ -22,9 +24,8 @@ use Tests\TestCase;
  * **Validates: Requirements 10.2**
  *
  * Feature: performance-optimization, Property 16: School name cache prevents N queries
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class SchoolNameCacheTest extends TestCase
 {
     use RefreshDatabase;
@@ -45,10 +46,9 @@ class SchoolNameCacheTest extends TestCase
      * Run 100 iterations with randomized N and M values.
      *
      * **Validates: Requirements 10.2**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_school_name_cache_prevents_n_queries(): void
     {
         $faker = Faker::create('id_ID');

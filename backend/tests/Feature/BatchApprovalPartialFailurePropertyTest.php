@@ -9,6 +9,8 @@ use Faker\Factory as Faker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\Group;
 /**
  * Property 3: Partial failure resilience in batch approval
  *
@@ -18,9 +20,8 @@ use Tests\TestCase;
  * the entire batch.
  *
  * **Validates: Requirements 1.6**
- *
- * @group performance-optimization
  */
+#[Group('performance-optimization')]
 class BatchApprovalPartialFailurePropertyTest extends TestCase
 {
     use RefreshDatabase;
@@ -33,10 +34,9 @@ class BatchApprovalPartialFailurePropertyTest extends TestCase
      * Run 100 iterations with randomized V and I counts.
      *
      * **Validates: Requirements 1.6**
-     *
-     * @test
-     * @group performance-optimization
      */
+    #[Test]
+    #[Group('performance-optimization')]
     public function property_partial_failure_resilience_in_batch_approval(): void
     {
         $faker = Faker::create('id_ID');

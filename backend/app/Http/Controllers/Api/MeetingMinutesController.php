@@ -77,13 +77,12 @@ class MeetingMinutesController extends Controller
             );
 
             return $this->successResponse($minutes, 'Notulensi berhasil dibuat.', 201);
-        } catch (\Exception $e) {
-            \Log::error('Failed to create meeting minutes', [
-                'meeting_id' => $meeting->id,
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), null, 400);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Gagal membuat notulensi. Silakan coba lagi.', $e, 'MEETING_MINUTES_ERROR', 500, [
+                'meeting_id' => $meeting->id,
+            ]);
         }
     }
 

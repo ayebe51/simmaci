@@ -104,8 +104,16 @@ class FileUploadController extends Controller
                 'filename' => $file->getClientOriginalName()
             ]);
         } catch (\Exception $e) {
+            $correlationId = \App\Support\ErrorSanitizer::correlationId($request);
+            \Illuminate\Support\Facades\Log::error('[FILE_UPLOAD_ERROR] Upload failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                'correlation_id' => $correlationId,
+            ]));
             return response()->json([
-                'error' => 'Upload failed: ' . $e->getMessage()
+                'success'        => false,
+                'error'          => 'Gagal mengunggah berkas. Silakan coba lagi.',
+                'message'        => 'Gagal mengunggah berkas. Silakan coba lagi.',
+                'error_code'     => 'FILE_UPLOAD_ERROR',
+                'correlation_id' => $correlationId,
             ], 500);
         }
     }

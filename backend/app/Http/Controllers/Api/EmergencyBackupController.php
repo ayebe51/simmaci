@@ -183,7 +183,16 @@ class EmergencyBackupController extends Controller
             } catch (\Exception $e) {
                 DB::rollBack();
                 DB::statement('SET session_replication_role = \'origin\';');
-                return response()->json(['message' => 'Gagal restore database: ' . $e->getMessage()], 500);
+                $correlationId = \App\Support\ErrorSanitizer::correlationId();
+                \Illuminate\Support\Facades\Log::error('[EMERGENCY_RESTORE_ERROR] Restore failed', \App\Support\ErrorSanitizer::logContext($e, $request, [
+                    'correlation_id' => $correlationId,
+                ]));
+                return response()->json([
+                    'success'        => false,
+                    'message'        => 'Gagal melakukan restore database. Silakan hubungi administrator.',
+                    'error_code'     => 'EMERGENCY_RESTORE_ERROR',
+                    'correlation_id' => $correlationId,
+                ], 500);
             }
 
             DB::statement('SET session_replication_role = \'origin\';');

@@ -104,13 +104,12 @@ class MeetingPhotoController extends Controller
                 'photos' => $uploadedPhotos,
                 'count' => count($uploadedPhotos),
             ], 'Foto berhasil diunggah.', 201);
-        } catch (\Exception $e) {
-            \Log::error('Failed to upload meeting photos', [
-                'meeting_id' => $meeting->id,
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), null, 400);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Gagal mengunggah foto rapat. Silakan coba lagi.', $e, 'MEETING_PHOTO_UPLOAD_ERROR', 500, [
+                'meeting_id' => $meeting->id,
+            ]);
         }
     }
 
@@ -240,13 +239,12 @@ class MeetingPhotoController extends Controller
     {
         try {
             return $this->photoService->downloadPhotosAsZip($meeting);
-        } catch (\Exception $e) {
-            \Log::error('Failed to download meeting photos', [
-                'meeting_id' => $meeting->id,
-                'error' => $e->getMessage(),
-            ]);
-
+        } catch (\InvalidArgumentException $e) {
             return $this->errorResponse($e->getMessage(), null, 400);
+        } catch (\Exception $e) {
+            return $this->serverErrorResponse('Gagal mengunduh foto rapat. Silakan coba lagi.', $e, 'MEETING_PHOTO_DOWNLOAD_ERROR', 500, [
+                'meeting_id' => $meeting->id,
+            ]);
         }
     }
 }

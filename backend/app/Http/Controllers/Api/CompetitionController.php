@@ -632,7 +632,8 @@ class CompetitionController extends Controller
 
             return $this->success(['imported' => $saved], "{$saved} hasil berhasil diimport & juara otomatis diperbarui");
         } catch (\Throwable $e) {
-            return $this->error('Gagal mengimport file: ' . $e->getMessage(), 422);
+            \Illuminate\Support\Facades\Log::error('[Competition] Import failed', \App\Support\ErrorSanitizer::logContext($e));
+            return $this->error('Gagal mengimport file. Pastikan format berkas sesuai template.', 422);
         }
     }
 

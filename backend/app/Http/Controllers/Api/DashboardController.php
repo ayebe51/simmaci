@@ -52,16 +52,10 @@ class DashboardController extends Controller
 
             return $this->successResponse($data, 'Statistik sekolah berhasil diambil');
         } catch (\Exception $e) {
-            \Log::error('Failed to get school statistics', [
-                'error' => $e->getMessage(),
-                'user_id' => $request->user()->id,
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return $this->errorResponse(
-                'Gagal mengambil statistik sekolah',
-                $e->getMessage(),
-                500
+            return $this->serverErrorResponse(
+                'Gagal mengambil statistik sekolah.',
+                $e,
+                'DASHBOARD_SCHOOL_STATS_ERROR'
             );
         }
     }
@@ -123,16 +117,10 @@ class DashboardController extends Controller
 
             return $this->successResponse($data, 'Data sebaran wilayah berhasil diambil');
         } catch (\Exception $e) {
-            \Log::error('Failed to get distribution map data', [
-                'error' => $e->getMessage(),
-                'user_id' => $request->user()?->id,
-                'trace' => $e->getTraceAsString(),
-            ]);
-
-            return $this->errorResponse(
-                'Gagal mengambil data peta sebaran wilayah',
-                $e->getMessage(),
-                500
+            return $this->serverErrorResponse(
+                'Gagal mengambil data peta sebaran wilayah.',
+                $e,
+                'DASHBOARD_MAP_ERROR'
             );
         }
     }

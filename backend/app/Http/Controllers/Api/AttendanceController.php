@@ -497,11 +497,12 @@ class AttendanceController extends Controller
                 'details' => $response->getBody()->getContents(),
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[Attendance] WA check failed', \App\Support\ErrorSanitizer::logContext($e));
             // If it fails, we still return a response with status offline to prevent 500
             return response()->json([
                 'success' => false,
                 'status' => 'offline',
-                'message' => $e->getMessage(),
+                'message' => 'Koneksi WhatsApp Gateway tidak tersedia.',
             ]);
         }
     }

@@ -38,8 +38,10 @@ Route::get('/health/deep', function () {
         DB::select('SELECT 1');
         $dbStatus = 'ok';
     } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\Log::error('[HealthCheck] DB connection failed', ['error' => $e->getMessage()]);
-        $dbStatus = 'unavailable: ' . $e->getMessage();
+        \Illuminate\Support\Facades\Log::error('[HealthCheck] DB connection failed', [
+            'error' => \App\Support\ErrorSanitizer::redact($e->getMessage()),
+        ]);
+        $dbStatus = 'unavailable';
     }
 
     try {
@@ -47,8 +49,10 @@ Route::get('/health/deep', function () {
         Cache::get('health_check');
         $cacheStatus = 'ok';
     } catch (\Throwable $e) {
-        \Illuminate\Support\Facades\Log::error('[HealthCheck] Cache connection failed', ['error' => $e->getMessage()]);
-        $cacheStatus = 'unavailable: ' . $e->getMessage();
+        \Illuminate\Support\Facades\Log::error('[HealthCheck] Cache connection failed', [
+            'error' => \App\Support\ErrorSanitizer::redact($e->getMessage()),
+        ]);
+        $cacheStatus = 'unavailable';
     }
 
     $isHealthy = ($dbStatus === 'ok' && $cacheStatus === 'ok');
@@ -77,11 +81,17 @@ Route::get('/warmup', function () {
             'status' => 'warmed_up',
             'timestamp' => now()->toIso8601String(),
         ], 200);
-    } catch (\Exception $e) {
-        \Illuminate\Support\Facades\Log::error('[Warmup] Warmup failed', ['error' => $e->getMessage()]);
+    } catch (\Throwable $e) {
+        $correlationId = \App\Support\ErrorSanitizer::correlationId();
+        \Illuminate\Support\Facades\Log::error('[Warmup] Warmup failed', [
+            'correlation_id' => $correlationId,
+            'error'          => \App\Support\ErrorSanitizer::redact($e->getMessage()),
+        ]);
         return response()->json([
-            'status' => 'error',
-            'message' => app()->isProduction() ? 'Gagal memproses pemanasan koneksi.' : $e->getMessage(),
+            'status'         => 'error',
+            'message'        => 'Gagal memproses pemanasan koneksi.',
+            'error_code'     => 'WARMUP_ERROR',
+            'correlation_id' => $correlationId,
         ], 500);
     }
 });

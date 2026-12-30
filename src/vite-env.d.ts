@@ -1,10 +1,13 @@
-/// <parameter name="reference" types="vite/client" />
+/// <reference types="vite/client" />
+/// <reference types="vite-plugin-pwa/react" />
 
 interface ImportMetaEnv {
-  readonly VITE_API_URL: string
-  // Add more env variables here as needed
+  readonly VITE_API_URL: string;
+  readonly VITE_APP_URL?: string;
+  readonly VITE_STORAGE_URL?: string;
+  readonly VITE_SENTRY_DSN?: string;
 }
 
 interface ImportMeta {
-  readonly env: ImportMetaEnv
+  readonly env: ImportMetaEnv;
 }

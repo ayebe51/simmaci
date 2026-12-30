@@ -103,8 +103,8 @@ export const navigationConfig: NavGroup[] = [
   }
 ];
 
-export function getBreadcrumbs(pathname: string): { label: string, href?: string }[] {
-  const crumbs = [{ label: 'Dashboard', href: '/dashboard' }];
+export function getBreadcrumbs(pathname: string): { label: string; href?: string }[] {
+  const crumbs: { label: string; href?: string }[] = [{ label: 'Dashboard', href: '/dashboard' }];
   
   if (pathname === '/dashboard' || pathname === '/dashboard/') {
     return crumbs;

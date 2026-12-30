@@ -1,7 +1,7 @@
 // Feature: performance-optimization, Task 10.4
 // Validates: Requirements 9.3, 9.4
 
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import SkeletonPage from './SkeletonPage';
 import { ChunkErrorBoundary } from './ChunkErrorBoundary';

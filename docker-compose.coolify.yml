@@ -123,6 +123,8 @@ services:
       DB_DATABASE: ${DB_DATABASE:-sim_maarif}
       DB_USERNAME: ${DB_USERNAME:-sim_user}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      DB_APP_USERNAME: ${DB_APP_USERNAME:-}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
       SESSION_DRIVER: ${SESSION_DRIVER:-database}
       CACHE_STORE: ${CACHE_STORE:-redis}
       QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}
@@ -201,6 +203,8 @@ services:
       DB_DATABASE: ${DB_DATABASE:-sim_maarif}
       DB_USERNAME: ${DB_USERNAME:-sim_user}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      DB_APP_USERNAME: ${DB_APP_USERNAME:-}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
       SESSION_DRIVER: ${SESSION_DRIVER:-database}
       CACHE_STORE: ${CACHE_STORE:-redis}
       QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}
@@ -252,6 +256,8 @@ services:
       DB_DATABASE: ${DB_DATABASE:-sim_maarif}
       DB_USERNAME: ${DB_USERNAME:-sim_user}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      DB_APP_USERNAME: ${DB_APP_USERNAME:-}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:-}
       SESSION_DRIVER: ${SESSION_DRIVER:-database}
       CACHE_STORE: ${CACHE_STORE:-redis}
       QUEUE_CONNECTION: ${QUEUE_CONNECTION:-redis}

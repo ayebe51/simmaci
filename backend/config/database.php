@@ -57,8 +57,11 @@ return [
             'host' => env('DB_HOST', 'db'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'sim_maarif'),
-            'username' => env('DB_USERNAME', 'sim_user'),
-            'password' => env('DB_PASSWORD', ''),
+            // When DB_APP_USERNAME/DB_APP_PASSWORD are set (P0.3 Step 2), runtime uses
+            // the least-privilege NOSUPERUSER NOBYPASSRLS role (simmaci_app), while
+            // migrations & backup continue using schema-owner DB_USERNAME (sim_user).
+            'username' => env('DB_APP_USERNAME') ?: env('DB_USERNAME', 'sim_user'),
+            'password' => env('DB_APP_PASSWORD') ?: env('DB_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,
@@ -73,7 +76,7 @@ return [
             ],
         ],
 
-        // Dedicated schema-owner connection for running migrations when runtime DB_USERNAME
+        // Dedicated schema-owner connection for running migrations when runtime DB_APP_USERNAME
         // uses the least-privilege non-superuser role (simmaci_app) under P0.3 Fail-Closed RLS.
         'pgsql_migration' => [
             'driver' => 'pgsql',
@@ -81,8 +84,8 @@ return [
             'host' => env('DB_HOST', 'db'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'sim_maarif'),
-            'username' => env('DB_MIGRATION_USERNAME', env('DB_USERNAME', 'sim_user')),
-            'password' => env('DB_MIGRATION_PASSWORD', env('DB_PASSWORD', '')),
+            'username' => env('DB_MIGRATION_USERNAME') ?: env('DB_USERNAME', 'sim_user'),
+            'password' => env('DB_MIGRATION_PASSWORD') ?: env('DB_PASSWORD', ''),
             'charset' => env('DB_CHARSET', 'utf8'),
             'prefix' => '',
             'prefix_indexes' => true,

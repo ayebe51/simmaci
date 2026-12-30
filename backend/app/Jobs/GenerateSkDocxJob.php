@@ -26,6 +26,13 @@ class GenerateSkDocxJob implements ShouldQueue
 
     public function handle(): void
     {
+        \App\Services\RlsContext::runAsPrivileged(function (): void {
+            $this->executeGenerate();
+        });
+    }
+
+    private function executeGenerate(): void
+    {
         $sk = SkDocument::with('teacher', 'school')->findOrFail($this->skDocumentId);
 
         $phpWord = new PhpWord();

@@ -16,7 +16,11 @@ class PpdbPeriodController extends Controller
     public function index(Request $request): JsonResponse
     {
         $user = $request->user();
-        $query = PpdbPeriod::with('school:id,nama,npsn,jenjang')
+        // Use withoutTenantScope() so global PPDB periods (school_id IS NULL) are not
+        // stripped by Eloquent TenantScope; both the explicit WHERE below and PostgreSQL
+        // Fail-Closed RLS (p03_ppdb_periods_select) enforce tenant + global-read isolation.
+        $query = PpdbPeriod::withoutTenantScope()
+            ->with('school:id,nama,npsn,jenjang')
             ->withCount('registrations');
 
         if (!in_array($user->role, ['super_admin', 'admin_yayasan'], true)) {
@@ -74,11 +78,21 @@ class PpdbPeriodController extends Controller
         return $this->successResponse($period, 'Gelombang PPDB berhasil dibuat.', 201);
     }
 
-    public function show(int $id): JsonResponse
+    public function show(Request $request, int $id): JsonResponse
     {
-        $period = PpdbPeriod::with('school:id,nama,npsn,jenjang')
-            ->withCount('registrations')
-            ->findOrFail($id);
+        $user = $request->user();
+        $query = PpdbPeriod::withoutTenantScope()
+            ->with('school:id,nama,npsn,jenjang')
+            ->withCount('registrations');
+
+        if ($user && ! $user->hasGlobalTenantAccess()) {
+            $query->where(function ($q) use ($user) {
+                $q->where('school_id', $user->school_id)
+                  ->orWhereNull('school_id');
+            });
+        }
+
+        $period = $query->findOrFail($id);
 
         return $this->successResponse($period);
     }

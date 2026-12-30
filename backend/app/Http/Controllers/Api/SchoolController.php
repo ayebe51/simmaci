@@ -483,7 +483,9 @@ class SchoolController extends Controller
             // Auto-heal orphaned operator accounts by matching name
             // Uses trimmed case-insensitive match
             $targetName = trim($user->name);
-            $school = School::where('nama', 'ilike', $targetName)->first();
+            $school = \App\Services\RlsContext::runAsPublicRead(
+                fn () => School::where('nama', 'ilike', $targetName)->first()
+            );
             
             if ($school) {
                 $user->update(['school_id' => $school->id]);

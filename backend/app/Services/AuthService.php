@@ -51,13 +51,19 @@ class AuthService extends BaseService
 
         $token = $user->createToken('auth-token')->plainTextToken;
 
-        ActivityLog::log(
+        $logCallback = fn () => ActivityLog::log(
             description: "User {$user->name} logged in from {$ip}",
             event: 'login',
             logName: 'auth',
             causer: $user,
             schoolId: $user->school_id
         );
+
+        if ($user->school_id && ! $user->hasGlobalTenantAccess()) {
+            RlsContext::runForTenant((int) $user->school_id, $logCallback);
+        } else {
+            RlsContext::runAsPrivileged($logCallback);
+        }
 
         return [
             'user' => $this->formatUserResponse($user),

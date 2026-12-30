@@ -31,6 +31,18 @@ class NotifyHeadmasterOfSkRejection implements ShouldQueue
 
     public function handle(WahaGatewayService $wahaService, PhoneNormalizerService $phoneNormalizer): void
     {
+        if (!$this->schoolId) {
+            Log::info('NotifyHeadmasterOfSkRejection: No school ID provided, skipping.');
+            return;
+        }
+
+        \App\Services\RlsContext::runForTenant($this->schoolId, function () use ($wahaService, $phoneNormalizer): void {
+            $this->executeNotification($wahaService, $phoneNormalizer);
+        });
+    }
+
+    private function executeNotification(WahaGatewayService $wahaService, PhoneNormalizerService $phoneNormalizer): void
+    {
         Log::info('NotifyHeadmasterOfSkRejection: Starting', [
             'sk_id' => $this->skId,
             'school_id' => $this->schoolId,

@@ -28,6 +28,19 @@ class ExportReportJob implements ShouldQueue
 
     public function handle(): void
     {
+        $runner = function (): void {
+            $this->executeExport();
+        };
+
+        if ($this->schoolId) {
+            \App\Services\RlsContext::runForTenant($this->schoolId, $runner);
+        } else {
+            \App\Services\RlsContext::runAsPrivileged($runner);
+        }
+    }
+
+    private function executeExport(): void
+    {
         $data = match ($this->reportType) {
             'teachers' => $this->exportTeachers(),
             'students' => $this->exportStudents(),

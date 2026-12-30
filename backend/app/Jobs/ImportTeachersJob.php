@@ -25,6 +25,13 @@ class ImportTeachersJob implements ShouldQueue
 
     public function handle(): void
     {
+        \App\Services\RlsContext::runAsPrivileged(function (): void {
+            $this->executeImport();
+        });
+    }
+
+    private function executeImport(): void
+    {
         $created = 0;
         $updated = 0;
         $errors = [];

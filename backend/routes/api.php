@@ -68,13 +68,13 @@ use App\Http\Controllers\Api\PublicPortalController;
 // ──────────────────────────────────────────────────────────────────────────────
 
 // ── Public / Auth ──
-Route::prefix('auth')->middleware('throttle:10,1')->group(function () {
+Route::prefix('auth')->middleware(['throttle:10,1', 'rls_context:auth_audit'])->group(function () {
     Route::post('login',    [AuthController::class, 'login']);
     Route::post('register', [AuthController::class, 'register']);
 });
 
 // ── Public Portal & Statistics ──
-Route::prefix('public/portal')->middleware('throttle:60,1')->group(function () {
+Route::prefix('public/portal')->middleware(['throttle:60,1', 'rls_context:public_read'])->group(function () {
     Route::get('stats',             [PublicPortalController::class, 'stats']);
     Route::get('distribution-map',  [PublicPortalController::class, 'distributionMap']);
     Route::get('schools-directory', [PublicPortalController::class, 'schoolsDirectory']);
@@ -82,13 +82,15 @@ Route::prefix('public/portal')->middleware('throttle:60,1')->group(function () {
 
 // ── Public SK Verification ──
 Route::get('verify/sk/{nomor}', [SkVerificationController::class, 'verifyBySk'])
+    ->middleware('rls_context:public_read')
     ->where('nomor', '.*');
 
 // ── Public Teacher Verification ──
-Route::get('verify/teacher/{nim}', [TeacherVerificationController::class, 'verifyByNim']);
+Route::get('verify/teacher/{nim}', [TeacherVerificationController::class, 'verifyByNim'])
+    ->middleware('rls_context:public_read');
 
 // ── PPDB Public Portal ──
-Route::prefix('ppdb')->group(function () {
+Route::prefix('ppdb')->middleware('rls_context:public_ppdb')->group(function () {
     Route::get('schools',          [PublicPpdbController::class, 'getSchools']);
     Route::get('schools/{id}',     [PublicPpdbController::class, 'getSchoolDetail']);
     Route::post('register',        [PublicPpdbController::class, 'register']);
@@ -102,7 +104,7 @@ Route::get('minio/{path}', [MinioProxyController::class, 'proxy'])->where('path'
 Route::get('settings/{key}', [SettingController::class, 'show']);
 
 // ── Public Attendance (Scanner Standalone — PIN protected, no auth token) ──
-Route::prefix('public/attendance')->group(function () {
+Route::prefix('public/attendance')->middleware('rls_context:public_read')->group(function () {
     Route::get('schools',      [PublicAttendanceController::class, 'schools']);
     Route::post('verify-pin',  [PublicAttendanceController::class, 'verifyPin'])->middleware('throttle:10,1');
     Route::get('classes',      [PublicAttendanceController::class, 'classes']);
@@ -131,8 +133,8 @@ Route::get('meetings/{meeting}/photos/{photo}/thumbnail', [MeetingPhotoControlle
 
 // [SECURITY] test-minio debug route removed on 2026-08-10 (Phase 1.5 Security Remediation)
 
-// ── Protected Routes ──
-Route::middleware('auth:sanctum')->group(function () {
+// ── Protected Routes (Always enforce Fail-Closed RLS context via tenant middleware) ──
+Route::middleware(['auth:sanctum', 'tenant'])->group(function () {
     // --- AUTHENTICATED ROUTES ---
     Route::post('auth/logout',          [AuthController::class, 'logout']);
     Route::get('auth/me',               [AuthController::class, 'user']);
@@ -484,7 +486,7 @@ Route::prefix('public/jury')->group(function () {
 });
 
 // ── Public Meeting Check-In Routes (No Auth — Route names used for QR URL generation) ──
-Route::prefix('public/meetings')->group(function () {
+Route::prefix('public/meetings')->middleware('rls_context:public_read')->group(function () {
     // GET — peserta personal: tampilkan QR code mereka (flow lama tetap berjalan)
     Route::get('{meeting}/check-in', function (\App\Models\Meeting $meeting, \Illuminate\Http\Request $request) {
         $participantId = $request->query('participant');
@@ -574,7 +576,7 @@ Route::prefix('public/meetings')->group(function () {
 //   1. Valid Bearer token (auth:sanctum)
 //   2. Role: super_admin
 // To use: Login as super_admin, then call with Authorization: Bearer {token}
-Route::middleware(['auth:sanctum', 'role:super_admin'])->prefix('emergency')->group(function () {
+Route::middleware(['auth:sanctum', 'tenant', 'role:super_admin'])->prefix('emergency')->group(function () {
     Route::get('backup', [\App\Http\Controllers\Api\EmergencyBackupController::class, 'backup']);
     Route::post('restore', [\App\Http\Controllers\Api\EmergencyBackupController::class, 'restore']);
 });

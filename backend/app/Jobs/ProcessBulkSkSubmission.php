@@ -42,6 +42,13 @@ class ProcessBulkSkSubmission implements ShouldQueue
      */
     public function handle(NormalizationService $normalizationService): void
     {
+        \App\Services\RlsContext::runAsPrivileged(function () use ($normalizationService): void {
+            $this->executeBulkSubmission($normalizationService);
+        });
+    }
+
+    private function executeBulkSubmission(NormalizationService $normalizationService): void
+    {
         Log::info('ProcessBulkSkSubmission: Starting', [
             'total_documents' => count($this->documents),
             'user_id' => $this->userId,

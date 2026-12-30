@@ -2367,54 +2367,27 @@ class TeacherController extends Controller
             return true;
         }
 
-        // 2. Pada PostgreSQL dengan role non-superuser, sesi utama sudah mengeksekusi SET app.current_school_id
-        //    sehingga RLS menyembunyikan baris madrasah lain. Gunakan koneksi read-only bersih (tanpa SET app.current_school_id,
-        //    sehingga current_setting('app.current_school_id', true) IS NULL) khusus untuk pengecekan eksistensi boolean.
+        // 2. Pada PostgreSQL dengan role non-superuser + Fail-Closed FORCE RLS (P0.3 / VA-01),
+        //    gunakan fungsi SECURITY DEFINER `public.teacher_identifier_exists()` yang hanya mengembalikan
+        //    boolean tanpa pernah mengekspos PII lintas madrasah dan tanpa mengandalkan bypass NULL.
         if (\DB::getDriverName() === 'pgsql') {
-            $lookupConn = $this->getGlobalIdentityLookupConnection();
-            $lookupQuery = $lookupConn->table('teachers')
-                ->where($column, $value)
-                ->whereNull('deleted_at');
-            if ($excludeTeacherId !== null) {
-                $lookupQuery->where('id', '!=', $excludeTeacherId);
-            }
-            return $lookupQuery->exists();
+            $row = \DB::selectOne(
+                'SELECT public.teacher_identifier_exists(?, ?, ?) AS exists_flag',
+                [$column, $value, $excludeTeacherId]
+            );
+
+            return (bool) ($row?->exists_flag ?? false);
         }
 
         return false;
     }
 
     /**
-     * Dapatkan koneksi PostgreSQL bersih tanpa session variable app.current_school_id
-     * khusus untuk pengecekan eksistensi konflik identitas global (read-only boolean).
-     */
-    private function getGlobalIdentityLookupConnection(): \Illuminate\Database\ConnectionInterface
-    {
-        $connName = 'pgsql_global_identity_lookup';
-        if (!config()->has("database.connections.{$connName}")) {
-            $baseConfig = config('database.connections.pgsql');
-            $baseConfig['options'] = array_merge($baseConfig['options'] ?? [], [
-                \PDO::ATTR_PERSISTENT => false,
-            ]);
-            config(["database.connections.{$connName}" => $baseConfig]);
-        }
-
-        return \DB::connection($connName);
-    }
-
-    /**
-     * Tutup koneksi lookup identitas global bila sempat dibuka agar tidak menyisakan koneksi idle.
+     * Retained as no-op for backward compatibility after P0.3 SECURITY DEFINER migration.
      */
     private function disconnectGlobalIdentityLookupConnection(): void
     {
-        $connName = 'pgsql_global_identity_lookup';
-        if (config()->has("database.connections.{$connName}")) {
-            try {
-                \DB::purge($connName);
-            } catch (\Throwable) {
-                // Best-effort cleanup
-            }
-        }
+        // No secondary connection is opened under P0.3 SECURITY DEFINER lookup.
     }
 
     /**

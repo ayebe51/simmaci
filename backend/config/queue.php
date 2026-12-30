@@ -68,7 +68,9 @@ return [
             'driver' => 'redis',
             'connection' => env('REDIS_QUEUE_CONNECTION', 'queue'),
             'queue' => env('REDIS_QUEUE', 'default'),
-            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 90),
+            // Must remain strictly greater than worker --timeout (3600s for SendBlastJob)
+            // to prevent Redis from re-releasing long-running jobs for duplicate execution.
+            'retry_after' => (int) env('REDIS_QUEUE_RETRY_AFTER', 3720),
             'block_for' => null,
             'after_commit' => false,
         ],

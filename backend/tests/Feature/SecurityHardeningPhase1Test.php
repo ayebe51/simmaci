@@ -361,12 +361,12 @@ class SecurityHardeningPhase1Test extends TestCase
         $wahaNetworks = array_keys($waha['networks'] ?? []);
         $this->assertNotContains('coolify', $wahaNetworks, 'WAHA must not be attached to external coolify network');
 
-        // 3. WAHA must be connected to internal simmaci-network with aliases
+        // 3. WAHA must be connected to internal simmaci-network with collision-safe & legacy aliases
         $this->assertContains('simmaci-network', $wahaNetworks);
-        $this->assertEquals(['waha', 'gowa'], $waha['networks']['simmaci-network']['aliases'] ?? []);
+        $this->assertEquals(['simmaci-waha-internal', 'waha', 'gowa'], $waha['networks']['simmaci-network']['aliases'] ?? []);
 
-        // 4. Backend WAHA_INTERNAL_URL must target internal service
+        // 4. Backend WAHA_INTERNAL_URL must target unique internal SIMMACI service alias
         $backendEnv = $parsed['services']['backend']['environment'];
-        $this->assertEquals('http://waha:3000', $backendEnv['WAHA_INTERNAL_URL'] ?? null);
+        $this->assertEquals('http://simmaci-waha-internal:3000', $backendEnv['WAHA_INTERNAL_URL'] ?? null);
     }
 }

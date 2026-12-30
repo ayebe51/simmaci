@@ -118,10 +118,9 @@ return [
             'url' => env('REDIS_URL'),
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME'),
-            // Use ?: not env() default — env() only falls back when var is MISSING.
-            // If Coolify sets REDIS_PASSWORD="" (empty string), env() returns "" and phpredis
-            // skips AUTH entirely causing NOAUTH. The ?: operator also handles empty string.
-            'password' => env('REDIS_PASSWORD') ?: 'R3d1s_S1mm4c1_9f8a7b6c5d4e3f2nd74',
+            // Never hardcode fallback passwords in config; normalize empty string to null.
+            // Production environments MUST supply REDIS_PASSWORD via Coolify / Docker Compose.
+            'password' => env('REDIS_PASSWORD') ?: null,
             'port' => env('REDIS_PORT', '6379'),
             // Database index 0 for sessions and general use
             'database' => '0',
@@ -131,8 +130,7 @@ return [
             'url' => env('REDIS_URL'),
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME'),
-            // Same fix — use ?: to treat empty string as fallback trigger
-            'password' => env('REDIS_PASSWORD') ?: 'R3d1s_S1mm4c1_9f8a7b6c5d4e3f2nd74',
+            'password' => env('REDIS_PASSWORD') ?: null,
             'port' => env('REDIS_PORT', '6379'),
             // Database index 1 dedicated for cache to avoid key collisions with sessions
             'database' => '1',
@@ -142,7 +140,7 @@ return [
             'url' => env('REDIS_URL'),
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME'),
-            'password' => env('REDIS_PASSWORD') ?: 'R3d1s_S1mm4c1_9f8a7b6c5d4e3f2nd74',
+            'password' => env('REDIS_PASSWORD') ?: null,
             'port' => env('REDIS_PORT', '6379'),
             // Database index 2 dedicated for queues to prevent key collisions
             'database' => env('REDIS_QUEUE_DB', '2'),

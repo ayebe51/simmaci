@@ -23,6 +23,7 @@ import { ScheduleSelector } from "./components/ScheduleSelector"
 import { useRecipientPreview } from "./hooks/useRecipientPreview"
 import { useWaBlastConfig } from "./hooks/useWaBlastConfig"
 import { createBlast } from "./services/waBlastService"
+import type { Jenjang, PreviewRecipientsResponse, RecipientCategory } from "./types/waBlast.types"
 import { toast } from "sonner"
 
 export default function WaBlastCreatePage() {
@@ -31,15 +32,16 @@ export default function WaBlastCreatePage() {
   const previewMutation = useRecipientPreview()
 
   const [title, setTitle] = useState("")
-  const [recipientCategory, setRecipientCategory] = useState<string>("kepala_sekolah")
-  const [jenjang, setJenjang] = useState<string[]>([])
+  const [recipientCategory, setRecipientCategory] = useState<RecipientCategory>("kepala_sekolah")
+  const [jenjang, setJenjang] = useState<Jenjang[]>([])
   const [schoolIds, setSchoolIds] = useState<number[]>([])
   const [messageBody, setMessageBody] = useState("")
   const [attachment, setAttachment] = useState<File | null>(null)
-  const [scheduledAt, setScheduledAt] = useState<string | null>(null)
+  const [isScheduled, setIsScheduled] = useState(false)
+  const [scheduledAt, setScheduledAt] = useState<string>("")
   const [excludedPhones, setExcludedPhones] = useState<string[]>([])
   
-  const [previewData, setPreviewData] = useState<any>(null)
+  const [previewData, setPreviewData] = useState<PreviewRecipientsResponse | null>(null)
   const [showPreview, setShowPreview] = useState(false)
   const [showConfirmDialog, setShowConfirmDialog] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -111,12 +113,12 @@ export default function WaBlastCreatePage() {
         school_ids: schoolIds.length > 0 ? schoolIds : undefined,
         message_body: messageBody,
         attachment: attachment || undefined,
-        scheduled_at: scheduledAt || undefined,
+        scheduled_at: isScheduled && scheduledAt ? scheduledAt : undefined,
         excluded_phone_numbers: excludedPhones.length > 0 ? excludedPhones : undefined,
       })
       
       toast.success(
-        scheduledAt
+        isScheduled && scheduledAt
           ? "Blast berhasil dijadwalkan!"
           : "Blast sedang dikirim di latar belakang!"
       )
@@ -235,7 +237,6 @@ export default function WaBlastCreatePage() {
           <AttachmentUploader
             file={attachment}
             onFileChange={setAttachment}
-            onRemove={() => setAttachment(null)}
           />
         </CardContent>
       </Card>
@@ -247,6 +248,8 @@ export default function WaBlastCreatePage() {
         </CardHeader>
         <CardContent>
           <ScheduleSelector
+            isScheduled={isScheduled}
+            onScheduledChange={setIsScheduled}
             scheduledAt={scheduledAt}
             onScheduledAtChange={setScheduledAt}
           />

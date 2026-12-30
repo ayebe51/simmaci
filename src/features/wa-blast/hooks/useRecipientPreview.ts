@@ -16,6 +16,6 @@ import type {
  */
 export function useRecipientPreview() {
   return useMutation<PreviewRecipientsResponse, Error, PreviewRecipientsPayload>({
-    mutationFn: previewRecipients,
+    mutationFn: (payload) => previewRecipients(payload),
   });
 }

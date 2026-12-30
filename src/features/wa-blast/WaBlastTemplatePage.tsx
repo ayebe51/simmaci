@@ -26,7 +26,13 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet"
 import { TemplateForm } from "./components/TemplateForm"
-import { useWaBlastTemplates } from "./hooks/useWaBlastTemplates"
+import {
+  useCreateTemplate,
+  useDeleteTemplate,
+  useUpdateTemplate,
+  useWaBlastTemplates,
+} from "./hooks/useWaBlastTemplates"
+import type { CreateTemplatePayload, UpdateTemplatePayload, WaBlastTemplate } from "./types/waBlast.types"
 import { format } from "date-fns"
 import { id } from "date-fns/locale"
 import { toast } from "sonner"
@@ -34,40 +40,43 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 export default function WaBlastTemplatePage() {
   const { data: templates, isLoading, refetch } = useWaBlastTemplates()
+  const createTemplateMutation = useCreateTemplate()
+  const updateTemplateMutation = useUpdateTemplate()
+  const deleteTemplateMutation = useDeleteTemplate()
   const [showCreateSheet, setShowCreateSheet] = useState(false)
-  const [editingTemplate, setEditingTemplate] = useState<any>(null)
-  const [deletingTemplate, setDeletingTemplate] = useState<any>(null)
+  const [editingTemplate, setEditingTemplate] = useState<WaBlastTemplate | null>(null)
+  const [deletingTemplate, setDeletingTemplate] = useState<WaBlastTemplate | null>(null)
 
-  const handleCreateSuccess = () => {
-    setShowCreateSheet(false)
-    refetch()
-    toast.success("Template berhasil dibuat")
+  const handleCreateSubmit = async (data: CreateTemplatePayload | UpdateTemplatePayload) => {
+    try {
+      await createTemplateMutation.mutateAsync(data)
+      setShowCreateSheet(false)
+      toast.success("Template berhasil dibuat")
+    } catch {
+      toast.error("Gagal membuat template")
+    }
   }
 
-  const handleEditSuccess = () => {
-    setEditingTemplate(null)
-    refetch()
-    toast.success("Template berhasil diperbarui")
+  const handleEditSubmit = async (data: CreateTemplatePayload | UpdateTemplatePayload) => {
+    if (!editingTemplate) return
+    try {
+      await updateTemplateMutation.mutateAsync({ id: editingTemplate.id, payload: data })
+      setEditingTemplate(null)
+      toast.success("Template berhasil diperbarui")
+    } catch {
+      toast.error("Gagal memperbarui template")
+    }
   }
 
   const handleDelete = async () => {
     if (!deletingTemplate) return
 
     try {
-      // Delete mutation will be handled by the hook
-      await fetch(
-        `${import.meta.env.VITE_API_URL}/wa-blast-templates/${deletingTemplate.id}`,
-        {
-          method: "DELETE",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      )
+      await deleteTemplateMutation.mutateAsync(deletingTemplate.id)
       toast.success("Template berhasil dihapus")
       setDeletingTemplate(null)
       refetch()
-    } catch (error) {
+    } catch {
       toast.error("Gagal menghapus template")
     }
   }
@@ -173,7 +182,9 @@ export default function WaBlastTemplatePage() {
           </SheetHeader>
           <div className="mt-6">
             <TemplateForm
-              onSuccess={handleCreateSuccess}
+              mode="create"
+              loading={createTemplateMutation.isPending}
+              onSubmit={handleCreateSubmit}
               onCancel={() => setShowCreateSheet(false)}
             />
           </div>
@@ -195,8 +206,10 @@ export default function WaBlastTemplatePage() {
           <div className="mt-6">
             {editingTemplate && (
               <TemplateForm
-                template={editingTemplate}
-                onSuccess={handleEditSuccess}
+                mode="edit"
+                initialData={{ name: editingTemplate.name, body: editingTemplate.body }}
+                loading={updateTemplateMutation.isPending}
+                onSubmit={handleEditSubmit}
                 onCancel={() => setEditingTemplate(null)}
               />
             )}

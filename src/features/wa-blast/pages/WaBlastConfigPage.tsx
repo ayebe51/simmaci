@@ -104,7 +104,7 @@ export function WaBlastConfigPage() {
               config
                 ? {
                     api_url: config.api_url,
-                    api_token: config.api_token_encrypted === "***" ? "" : config.api_token_encrypted,
+                    api_token: config.api_token === "***" ? "" : config.api_token,
                     sender_number: config.sender_number,
                     device_id: config.device_id ?? "default",
                     max_recipients_per_session: config.max_recipients_per_session,

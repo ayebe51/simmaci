@@ -21,12 +21,18 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BlastStatusBadge } from "./components/BlastStatusBadge"
 import { useWaBlasts } from "./hooks/useWaBlasts"
+import type { BlastStatus } from "./types/waBlast.types"
 import { format } from "date-fns"
 import { id } from "date-fns/locale"
 import { Skeleton } from "@/components/ui/skeleton"
 
 export default function WaBlastListPage() {
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<{
+    status: "all" | BlastStatus;
+    date_from: string;
+    date_to: string;
+    search: string;
+  }>({
     status: "all",
     date_from: "",
     date_to: "",

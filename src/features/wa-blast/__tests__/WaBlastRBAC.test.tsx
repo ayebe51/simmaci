@@ -4,7 +4,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import WaBlastListPage from "../WaBlastListPage"
 import WaBlastCreatePage from "../WaBlastCreatePage"
-import WaBlastConfigPage from "../pages/WaBlastConfigPage"
+import { WaBlastConfigPage } from "../pages/WaBlastConfigPage"
 
 // Mock auth helpers
 const mockGetUserRole = vi.fn()

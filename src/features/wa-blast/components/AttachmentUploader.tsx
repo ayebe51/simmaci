@@ -55,6 +55,8 @@ export function AttachmentUploader({ file, onFileChange, maxSizeMB = 10 }: Attac
         ref={inputRef}
         type="file"
         accept="application/pdf"
+        aria-label="Upload lampiran PDF"
+        data-testid="file-upload"
         onChange={handleFileSelect}
         className="hidden"
       />

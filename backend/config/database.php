@@ -73,6 +73,28 @@ return [
             ],
         ],
 
+        // Dedicated schema-owner connection for running migrations when runtime DB_USERNAME
+        // uses the least-privilege non-superuser role (simmaci_app) under P0.3 Fail-Closed RLS.
+        'pgsql_migration' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_MIGRATION_URL', env('DB_URL')),
+            'host' => env('DB_HOST', 'db'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'sim_maarif'),
+            'username' => env('DB_MIGRATION_USERNAME', env('DB_USERNAME', 'sim_user')),
+            'password' => env('DB_MIGRATION_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'sslmode' => 'prefer',
+            'options' => [
+                PDO::ATTR_PERSISTENT => false,
+                PDO::ATTR_TIMEOUT => 5,
+                PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            ],
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),

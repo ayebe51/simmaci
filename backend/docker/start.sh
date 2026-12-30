@@ -24,9 +24,10 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
-# Run pending migrations
+# Run pending migrations (uses schema-owner pgsql_migration connection when DB_MIGRATION_USERNAME is set)
 echo "Running migrations..."
-php artisan migrate --force || { echo "Migration failed, aborting"; exit 1; }
+MIGRATION_DB="${DB_MIGRATION_CONNECTION:-pgsql_migration}"
+php artisan migrate --force --database="${MIGRATION_DB}" || { echo "Migration failed, aborting"; exit 1; }
 
 # Cache config for production performance
 # ALWAYS clear first to prevent stale cached config from previous deployments

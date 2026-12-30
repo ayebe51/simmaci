@@ -1,6 +1,7 @@
 import { useState, useMemo } from "react";
 import { useDebounce } from "@/hooks/useDebounce";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Search, CreditCard, User, Printer, Loader2, Settings, Image as ImageIcon, Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -162,10 +163,9 @@ export default function KtaGeneratorPage() {
                  {filteredTeachers.map((person: any) => (
                    <div key={`${person.id}-${refreshKey}`} className="print:block print:w-full print:m-0 print:p-0 print:mb-20">
                      <KtaCard 
-                        data={person} 
+                        data={{ ...person, photoId: person.photoId ?? person.foto_path }} 
                         type="teacher" 
                         isBatch 
-                        photoId={person.foto_path}
                       />
                    </div>
                  ))}
@@ -173,7 +173,7 @@ export default function KtaGeneratorPage() {
             </div>
           ) : selectedPerson ? (
             <div key={`${selectedPerson.id}-${refreshKey}`} className="bg-white p-12 rounded-[2.5rem] shadow-sm border border-slate-100 flex items-center justify-center min-h-[600px] print:p-0 print:border-none print:shadow-none">
-                <KtaCard data={selectedPerson} type="teacher" photoId={selectedPerson.foto_path} />
+                <KtaCard data={{ ...selectedPerson, photoId: selectedPerson.photoId ?? selectedPerson.foto_path }} type="teacher" />
             </div>
           ) : (
             <div className="h-full min-h-[600px] flex flex-col items-center justify-center border-2 border-dashed rounded-[2.5rem] bg-slate-50/50 text-slate-400">

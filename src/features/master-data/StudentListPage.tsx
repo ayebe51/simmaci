@@ -358,7 +358,6 @@ export default function StudentListPage() {
                                         <div className="flex justify-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                                             <Button variant="ghost" size="icon-sm" title="Edit" onClick={() => {
                                                 setFormData(item)
-                                                setIsEditMode(true)
                                                 setIsAddOpen(true)
                                             }}><Edit className="h-4 w-4 text-slate-600" /></Button>
                                             <Button variant="ghost" size="icon-sm" title="Hapus" onClick={() => setConfirmDelete(item)}>

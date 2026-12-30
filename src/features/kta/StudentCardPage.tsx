@@ -262,8 +262,8 @@ export default function StudentCardPage() {
                                     nama: s.nama,
                                     nisn: s.nisn,
                                     nik: s.nik,
-                                    namaSekolah: s.school?.nama || "-",
-                                    photoId: s.foto_path,
+                                    nama_sekolah: s.school?.nama || "-",
+                                    photo_id: s.foto_path,
                                     kelas: s.kelas
                                 }}
                                 isBatch 
@@ -280,8 +280,8 @@ export default function StudentCardPage() {
                       nama: selectedStudent.nama,
                       nisn: selectedStudent.nisn,
                       nik: selectedStudent.nik,
-                      namaSekolah: selectedStudent.school?.nama || "-",
-                      photoId: selectedStudent.foto_path,
+                      nama_sekolah: selectedStudent.school?.nama || "-",
+                      photo_id: selectedStudent.foto_path,
                       kelas: selectedStudent.kelas
                     }} />
                 </div>

@@ -62,8 +62,9 @@ export function QuickEditManualModal({
 
       const initialMap: Record<string, string> = {};
       gradeLevels.forEach((lvl) => {
-        const val = existing[lvl] ?? existing[lvl.replace('Kelas ', '')] ?? '';
-        initialMap[lvl] = val !== '' && val !== null && val !== undefined ? String(val) : '';
+        const val: number | string | null | undefined =
+          existing[lvl] ?? existing[lvl.replace('Kelas ', '')];
+        initialMap[lvl] = val !== undefined && val !== null && String(val) !== '' ? String(val) : '';
       });
       setClassCounts(initialMap);
     } else {

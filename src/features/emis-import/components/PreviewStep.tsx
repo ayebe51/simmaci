@@ -2,6 +2,8 @@ import { useMemo, useState } from "react"
 import { toast } from "sonner"
 import { CheckCircle, AlertCircle, Save, ArrowLeft, Loader2, Database, ShieldCheck, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Card } from "@/components/ui/card"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { studentApi } from "@/lib/api"
 import {

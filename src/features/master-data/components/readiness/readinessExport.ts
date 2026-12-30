@@ -255,8 +255,9 @@ export function getSiswaBaruThreeYears(
   const parseExplicit = (keys: string[]): number | null => {
     if (!manualMap || typeof manualMap !== 'object') return null;
     for (const k of keys) {
-      if (manualMap[k] !== undefined && manualMap[k] !== null && manualMap[k] !== '') {
-        const val = Number(manualMap[k]);
+      const raw: number | string | null | undefined = manualMap[k];
+      if (raw !== undefined && raw !== null && String(raw) !== '') {
+        const val = Number(raw);
         if (!isNaN(val) && val >= 0) return val;
       }
     }

@@ -56,7 +56,7 @@ export default function UserListPage() {
   })
 
   const users = Array.isArray(usersRes) ? usersRes : (usersRes?.data || [])
-  const schools = Array.isArray(schoolsRes) ? schoolsRes : (schoolsRes?.data || [])
+  const schools = schoolsRes || []
   
   // Form State
   const [formData, setFormData] = useState({

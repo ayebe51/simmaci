@@ -557,18 +557,18 @@ export default function SchoolListPage() {
             {
               label: 'Monitoring Kesiapan Data',
               onClick: () => navigate('/dashboard/monitoring/data-readiness?status=incomplete'),
-              variant: 'outline',
+              variant: 'outline' as const,
               icon: <ClipboardCheck className="h-4 w-4 text-amber-600" />
             },
           ] : []),
           ...(canToggleSk ? [
-              { label: 'Tutup Pengajuan SK', onClick: () => setIsConfirmTutupSkOpen(true), variant: 'outline', icon: <Lock className="h-4 w-4 text-amber-600" /> },
+              { label: 'Tutup Pengajuan SK', onClick: () => setIsConfirmTutupSkOpen(true), variant: 'outline' as const, icon: <Lock className="h-4 w-4 text-amber-600" /> },
           ] : []),
           ...(isSuperAdmin ? [
-              { label: 'Import Excel', onClick: () => setIsImportModalOpen(true), variant: 'outline', icon: <FileSpreadsheet className="h-4 w-4" /> },
-              { label: 'Generate Akun', onClick: () => { setGenerateResult([]); setIsGenerateOpen(true) }, variant: 'outline', icon: <KeyRound className="h-4 w-4" /> },
-              { label: 'Hapus Semua', onClick: () => setIsDeleteAllOpen(true), variant: 'destructive', icon: <Trash2 className="h-4 w-4" /> },
-              { label: 'Tambah Sekolah', onClick: openAdd, variant: 'default', icon: <Plus className="h-4 w-4" /> },
+              { label: 'Import Excel', onClick: () => setIsImportModalOpen(true), variant: 'outline' as const, icon: <FileSpreadsheet className="h-4 w-4" /> },
+              { label: 'Generate Akun', onClick: () => { setGenerateResult([]); setIsGenerateOpen(true) }, variant: 'outline' as const, icon: <KeyRound className="h-4 w-4" /> },
+              { label: 'Hapus Semua', onClick: () => setIsDeleteAllOpen(true), variant: 'destructive' as const, icon: <Trash2 className="h-4 w-4" /> },
+              { label: 'Tambah Sekolah', onClick: openAdd, variant: 'default' as const, icon: <Plus className="h-4 w-4" /> },
           ] : [])
         ]}
       />

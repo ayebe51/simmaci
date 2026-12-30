@@ -101,7 +101,7 @@ export default function TeacherListPage() {
   // Fetch schools for filter
   const { data: schoolsData } = useQuery({
     queryKey: ['schools-autocomplete'],
-    queryFn: () => schoolApi.autocomplete(),
+    queryFn: () => schoolApi.list(),
     enabled: isSuperAdmin // Only super admin needs to filter by school
   })
 

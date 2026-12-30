@@ -1,5 +1,6 @@
 import { useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Printer, ShieldCheck, Sparkles, UserCircle2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { cn } from "@/lib/utils";

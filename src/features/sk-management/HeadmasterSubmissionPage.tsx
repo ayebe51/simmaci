@@ -112,7 +112,7 @@ export default function HeadmasterSubmissionPage() {
   })
   
   const teachers = Array.isArray(teachersData) ? teachersData : (teachersData?.data || [])
-  const schools = Array.isArray(schoolsData) ? schoolsData : (schoolsData?.data || [])
+  const schools = schoolsData || []
 
   const form = useForm<HeadmasterForm>({
     resolver: zodResolver(headmasterSchema),

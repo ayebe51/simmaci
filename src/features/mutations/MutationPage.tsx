@@ -64,7 +64,7 @@ export default function MutationPage() {
   })
 
   const mutations = mutationsRes || []
-  const schools = schoolsRes?.data || []
+  const schools = schoolsRes || []
   const teachers = teachersRes?.data || []
 
   const handleSubmit = async (e: React.FormEvent) => {

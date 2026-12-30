@@ -191,19 +191,22 @@ export default function JuryScoringPage() {
   };
 
   const setScore = (pid: string | number, field: string, val: string) =>
-    setScores(p => ({ ...p, [pid]: { rank: '', score: '', notes: '', breakdown: {}, ...p[pid], [field]: val } }));
+    setScores(p => {
+      const current = p[pid] ?? { rank: '', score: '', notes: '', breakdown: {} };
+      return { ...p, [pid]: { ...current, [field]: val } };
+    });
 
   const setBreakdown = (pid: string | number, component: string, val: string) =>
-    setScores(p => ({
-      ...p,
-      [pid]: {
-        rank: p[pid]?.rank ?? '',
-        score: p[pid]?.score ?? '',
-        notes: p[pid]?.notes ?? '',
-        ...p[pid],
-        breakdown: { ...(p[pid]?.breakdown ?? {}), [component]: val },
-      },
-    }));
+    setScores(p => {
+      const current = p[pid] ?? { rank: '', score: '', notes: '', breakdown: {} };
+      return {
+        ...p,
+        [pid]: {
+          ...current,
+          breakdown: { ...current.breakdown, [component]: val },
+        },
+      };
+    });
 
   // Get active criteria based on competition type and phase
   const isTwoPhase = Boolean(competition?.is_two_phase);

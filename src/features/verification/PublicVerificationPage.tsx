@@ -13,7 +13,7 @@ export default function PublicVerificationPage({ isTeacher, isStudent }: { isTea
         queryKey: ['verification', isTeacher ? 'teacher' : isStudent ? 'student' : 'sk', id],
         queryFn: () => {
             if (!id) return null;
-            if (isTeacher) return verificationApi.verifyByNuptk(id);
+            if (isTeacher) return verificationApi.verifyByNim(id);
             if (isStudent) return verificationApi.verifyByNisn(id);
             return verificationApi.verifyByCode(id);
         },

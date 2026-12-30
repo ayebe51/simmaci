@@ -41,6 +41,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'verified'     => \App\Http\Middleware\EnsureEmailIsVerified::class,
             'tenant'       => \App\Http\Middleware\TenantScope::class,
+            'rls_context'  => \App\Http\Middleware\SetRlsContext::class,
             'valid_tenant' => \App\Http\Middleware\EnsureTenantIsValid::class,
             'role'         => \App\Http\Middleware\CheckRole::class,
             'slow_queries' => \App\Http\Middleware\LogSlowQueries::class,

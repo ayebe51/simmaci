@@ -2,48 +2,45 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\RlsContext;
 use Closure;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 /**
- * Sets PostgreSQL RLS variable for tenant isolation.
- * Super admins bypass RLS (no school_id set).
- * Operators have their school_id injected into the DB session.
+ * Sets PostgreSQL Fail-Closed RLS session variables for authenticated requests.
+ *
+ * - Authorized super_admin / admin_yayasan -> explicit privileged mode.
+ * - Valid operator (school_id > 0) -> strict tenant mode with school_id.
+ * - Orphan operator (school_id null/invalid) -> fail-closed orphan mode (DENY all rows).
+ * - Unauthenticated request -> cleared (NULL -> FAIL-CLOSED DENY).
+ * - Always clears session variables in finally/terminate to prevent context leakage.
  */
 class TenantScope
 {
-    public function handle(Request $request, Closure $next)
+    public function handle(Request $request, Closure $next): mixed
     {
         $user = $request->user();
 
-        // Skip PostgreSQL-specific SET commands for non-PostgreSQL databases (SQLite in tests, etc.)
-        $driver = config('database.default');
-        $connection = DB::connection();
-        
-        // Double-check: use both config and actual connection driver
-        if ($driver !== 'pgsql' && $connection->getDriverName() !== 'pgsql') {
-            return $next($request);
-        }
-
-        // Additional safety: skip if we're in testing environment with SQLite
-        if (app()->environment('testing') && $connection->getDriverName() === 'sqlite') {
-            return $next($request);
-        }
-
-        if ($user && $user->isOperator()) {
-            if ($user->school_id) {
-                DB::statement("SET app.current_school_id = '{$user->school_id}'");
-            } else {
-                // Orphaned operator: allow seeing all schools temporarily so auto-heal can find them.
-                // This is safe now because migrations fixed the ::bigint crash.
-                DB::statement("SET app.current_school_id = ''");
-            }
+        if (! $user) {
+            RlsContext::clear();
+        } elseif ($user->hasGlobalTenantAccess()) {
+            RlsContext::setPrivileged();
+        } elseif ($user->school_id && (int) $user->school_id > 0) {
+            RlsContext::setTenant((int) $user->school_id);
         } else {
-            // Super Admin or anonymous: bypass RLS
-            DB::statement("SET app.current_school_id TO DEFAULT");
+            // Orphaned operator or non-privileged user without valid school_id: FAIL-CLOSED
+            RlsContext::setOrphanOperator();
         }
 
-        return $next($request);
+        try {
+            return $next($request);
+        } finally {
+            RlsContext::clear();
+        }
+    }
+
+    public function terminate(Request $request, mixed $response): void
+    {
+        RlsContext::clear();
     }
 }

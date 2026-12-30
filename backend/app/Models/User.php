@@ -31,6 +31,11 @@ class User extends Authenticatable
         return $this->role === 'super_admin';
     }
 
+    public function hasGlobalTenantAccess(): bool
+    {
+        return in_array($this->role, ['super_admin', 'admin_yayasan'], true);
+    }
+
     public function isOperator(): bool
     {
         return $this->role === 'operator';

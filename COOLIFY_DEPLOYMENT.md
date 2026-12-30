@@ -127,3 +127,31 @@ curl https://yourdomain.com/api/v1/auth/login -X POST -H "Content-Type: applicat
 
 Setiap push ke branch yang dikonfigurasi di Coolify akan trigger auto-deploy.
 Atau klik **Redeploy** manual di dashboard.
+
+---
+
+## Backup Otomatis & Restore Drill Terisolasi (P0.2)
+
+### 1. Pemasangan Cron Harian di Host VPS
+Simpan skrip backup di `/opt/simmaci-ops/` (permission `700`) dan jadwalkan cron harian pukul `02:00 WIB`:
+
+```bash
+mkdir -p /opt/simmaci-ops /var/backups/simmaci
+chmod 700 /opt/simmaci-ops /var/backups/simmaci
+
+# Salin scripts/backup-db-offsite.sh dan scripts/verify-backup-restore.sh ke /opt/simmaci-ops/
+chmod 700 /opt/simmaci-ops/backup-db-offsite.sh /opt/simmaci-ops/verify-backup-restore.sh
+
+# Tambahkan ke crontab root (opsional tambahkan BACKUP_ENCRYPTION_KEY & BACKUP_ALERT_WEBHOOK_URL)
+# 0 2 * * * /bin/bash /opt/simmaci-ops/backup-db-offsite.sh >> /var/log/simmaci-backup.log 2>&1
+```
+
+### 2. Eksekusi Restore Drill PostgreSQL 16 Terisolasi
+Jalankan uji pemulihan ke container `postgres:16-alpine` disposable (`--network none`, tidak menyentuh DB produksi):
+
+```bash
+bash /opt/simmaci-ops/verify-backup-restore.sh
+```
+
+> **Catatan Offsite Eksternal:** Untuk replikasi keluar dari host VPS (AWS S3 / Cloudflare R2 / Backblaze B2), cukup set environment variable `OFFSITE_S3_BUCKET`, `OFFSITE_S3_ENDPOINT_URL`, dan `REQUIRE_EXTERNAL_OFFSITE=true`.
+

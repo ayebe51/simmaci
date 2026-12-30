@@ -18,26 +18,33 @@ export default function SubjectsPage() {
   });
 
   const createMutation = useMutation({
-    queryFn: (data: any) => attendanceApi.subjectStore(data),
+    mutationFn: (data: { nama: string; kode?: string }) => attendanceApi.subjectStore(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subjects'] });
       setNewNama("");
       setNewKode("");
       toast.success("Mata pelajaran berhasil ditambahkan!");
-    }
+    },
+    onError: () => {
+      toast.error("Gagal menambahkan mata pelajaran.");
+    },
   });
 
   const updateMutation = useMutation({
-    queryFn: ({ id, data }: { id: number, data: any }) => attendanceApi.subjectUpdate(id, data),
+    mutationFn: ({ id, data }: { id: number; data: { nama: string; kode?: string } }) =>
+      attendanceApi.subjectUpdate(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subjects'] });
       setEditId(null);
       toast.success("Berhasil diperbarui!");
-    }
+    },
+    onError: () => {
+      toast.error("Gagal memperbarui mata pelajaran.");
+    },
   });
 
   const deleteMutation = useMutation({
-    queryFn: (id: number) => attendanceApi.subjectDelete(id),
+    mutationFn: (id: number) => attendanceApi.subjectDelete(id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['subjects'] });
       toast.success("Mata pelajaran dihapus!");

@@ -25,6 +25,23 @@ import { useGeolocation } from "@/hooks/useGeolocation";
 type ScanMode = "select" | "guru" | "siswa";
 type AuthState = "pin" | "authenticated";
 
+interface QrScanResponse {
+  success: boolean;
+  message?: string;
+  user_name?: string;
+  attendance_status?: string;
+}
+
+function getApiErrorMessage(err: unknown, fallback: string): string {
+  if (typeof err === "object" && err !== null && "response" in err) {
+    const response = (err as { response?: { data?: { message?: unknown } } }).response;
+    if (typeof response?.data?.message === "string" && response.data.message.trim() !== "") {
+      return response.data.message;
+    }
+  }
+  return fallback;
+}
+
 export default function QrScannerPage() {
   const [authState, setAuthState] = useState<AuthState>("pin");
   const [schoolId, setSchoolId] = useState<string>("");
@@ -67,9 +84,9 @@ export default function QrScannerPage() {
       enabled: !!schoolId 
   });
 
-  const qrScanMutation = useMutation({
-    queryFn: ({ code, type }: { code: string; type: 'teacher' | 'student' }) =>
-      publicAttendanceApi.qrScan(schoolIdNum, pin, code, type),
+  const qrScanMutation = useMutation<QrScanResponse, unknown, { code: string; type: 'teacher' | 'student' }>({
+    mutationFn: ({ code, type }) =>
+      publicAttendanceApi.qrScan(schoolIdNum, pin, code, type) as Promise<QrScanResponse>,
     onSuccess: (data) => {
         if (data.success) {
             toast.success(data.message || "Absensi tercatat");
@@ -81,8 +98,8 @@ export default function QrScannerPage() {
             toast.error(data.message || "Gagal memproses QR");
         }
     },
-    onError: (err: any) => {
-        toast.error(err.response?.data?.message || "Kesalahan sistem");
+    onError: (err) => {
+        toast.error(getApiErrorMessage(err, "Kesalahan sistem"));
     }
   });
 

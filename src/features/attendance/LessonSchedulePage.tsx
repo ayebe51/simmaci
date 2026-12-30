@@ -23,11 +23,14 @@ export default function LessonSchedulePage() {
   });
 
   const saveBatchMutation = useMutation({
-    queryFn: (slots: SlotRow[]) => attendanceApi.scheduleStore({ slots }),
+    mutationFn: (slots: SlotRow[]) => attendanceApi.scheduleStore({ slots }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['lesson-schedules'] });
       toast.success("Jadwal jam pelajaran berhasil disimpan!");
-    }
+    },
+    onError: () => {
+      toast.error("Gagal menyimpan jadwal jam pelajaran.");
+    },
   });
 
   const [slots, setSlots] = useState<SlotRow[]>([]);
@@ -54,7 +57,7 @@ export default function LessonSchedulePage() {
     }
   }, [schedule, isLoading, hasInit]);
 
-  const updateSlot = (index: number, field: keyof SlotRow, value: any) => {
+  const updateSlot = <K extends keyof SlotRow>(index: number, field: K, value: SlotRow[K]) => {
     setSlots((prev) => prev.map((s, i) => (i === index ? { ...s, [field]: value } : s)));
   };
 

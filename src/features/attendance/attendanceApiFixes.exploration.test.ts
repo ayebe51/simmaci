@@ -231,7 +231,7 @@ describe('Bug Condition Exploration: Attendance API Fixes', () => {
   describe('Category 3: QR Scan Payload Mismatch', () => {
     test('should fail: QR scan with { qr_code } payload fails validation (backend expects { code, type })', async () => {
       try {
-        const response = await attendanceApi.qrScan('TEACHER-12345');
+        const response = await attendanceApi.qrScan('TEACHER-12345', 'teacher');
         
         // If this succeeds on unfixed code, the backend might be accepting wrong payload
         expect(response).toBeDefined();

@@ -25,12 +25,16 @@ export default function ClassesPage() {
   });
 
   const updateMutation = useMutation({
-    queryFn: ({ id, data }: { id: number, data: any }) => attendanceApi.classUpdate(id, data),
+    mutationFn: ({ id, data }: { id: number; data: { wali_kelas_id: number | null } }) =>
+      attendanceApi.classUpdate(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['classes'] });
       setEditingClassId(null);
       toast.success("Wali kelas berhasil disimpan!");
-    }
+    },
+    onError: () => {
+      toast.error("Gagal menyimpan wali kelas.");
+    },
   });
 
   const [editingClassId, setEditingClassId] = useState<number | null>(null);

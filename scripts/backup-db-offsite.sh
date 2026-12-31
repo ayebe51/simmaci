@@ -26,6 +26,7 @@ umask 077
 # ── Runtime State & Alerting ──────────────────────────────────────────────────
 CURRENT_STEP="initialization"
 TMP_ENV_FILE=""
+TMP_OFFSITE_ENV_FILE=""
 UPLOAD_SUCCESS=false
 
 send_failure_alert() {
@@ -46,6 +47,9 @@ send_failure_alert() {
 cleanup_temp_files() {
     if [ -n "${TMP_ENV_FILE}" ] && [ -f "${TMP_ENV_FILE}" ]; then
         rm -f "${TMP_ENV_FILE}"
+    fi
+    if [ -n "${TMP_OFFSITE_ENV_FILE}" ] && [ -f "${TMP_OFFSITE_ENV_FILE}" ]; then
+        rm -f "${TMP_OFFSITE_ENV_FILE}"
     fi
 }
 
@@ -74,10 +78,13 @@ S3_BUCKET="${BACKUP_S3_BUCKET:-simmaci-storage}"
 S3_PREFIX="${BACKUP_S3_PREFIX:-backups/database}"
 MC_IMAGE="${MC_IMAGE:-cgr.dev/chainguard/minio-client:latest-dev}"
 
-# Optional external offsite S3/R2/B2 replication (via aws CLI)
+# Optional external offsite S3/R2/B2 replication (via mc container or aws CLI)
 OFFSITE_S3_BUCKET="${OFFSITE_S3_BUCKET:-}"
 OFFSITE_S3_PREFIX="${OFFSITE_S3_PREFIX:-simmaci/database}"
 OFFSITE_S3_ENDPOINT_URL="${OFFSITE_S3_ENDPOINT_URL:-}"
+OFFSITE_S3_REGION="${OFFSITE_S3_REGION:-us-east-1}"
+OFFSITE_S3_ACCESS_KEY_ID="${OFFSITE_S3_ACCESS_KEY_ID:-}"
+OFFSITE_S3_SECRET_ACCESS_KEY="${OFFSITE_S3_SECRET_ACCESS_KEY:-}"
 
 # Optional AES-256-CBC encryption key (passed via env:BACKUP_ENCRYPTION_KEY, never CLI args)
 ENCRYPTION_KEY="${BACKUP_ENCRYPTION_KEY:-}"
@@ -237,6 +244,7 @@ RLS_ENABLED_COUNT=$(run_psql_scalar "SELECT COUNT(*) FROM pg_tables WHERE schema
 RLS_POLICY_COUNT=$(run_psql_scalar "SELECT COUNT(*) FROM pg_policies WHERE schemaname = 'public';")
 SEQUENCE_COUNT=$(run_psql_scalar "SELECT COUNT(*) FROM pg_sequences WHERE schemaname = 'public';")
 NIM_UNIQUE_VALID=$(run_psql_scalar "SELECT COUNT(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'teachers_nomor_induk_maarif_unique' AND i.indisvalid = true;")
+NUPTK_UNIQUE_VALID=$(run_psql_scalar "SELECT COUNT(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'teachers_nuptk_unique' AND i.indisvalid = true;")
 
 CORE_TABLES=("schools" "teachers" "students" "sk_documents" "users" "ppdb_periods" "ppdb_registrations" "meetings" "activity_logs")
 ROW_COUNT_JSON_ENTRIES=""
@@ -302,7 +310,8 @@ cat > "${MANIFEST_FILEPATH}" <<EOF
     "rls_enabled_table_count": ${RLS_ENABLED_COUNT},
     "rls_policy_count": ${RLS_POLICY_COUNT},
     "sequence_count": ${SEQUENCE_COUNT},
-    "teachers_nim_unique_valid": ${NIM_UNIQUE_VALID}
+    "teachers_nim_unique_valid": ${NIM_UNIQUE_VALID},
+    "teachers_nuptk_unique_valid": ${NUPTK_UNIQUE_VALID}
   },
   "table_row_counts": {$(printf '%b' "${ROW_COUNT_JSON_ENTRIES}")
   }
@@ -320,8 +329,9 @@ if [ "${FINAL_SHA_FILE}" != "${PLAINTEXT_SHA_FILE}" ]; then
 fi
 
 if [ -n "${RESOLVED_MINIO_CONTAINER}" ] && [ -n "${RESOLVED_NETWORK}" ] && command -v docker >/dev/null 2>&1; then
-    MINIO_USER="${AWS_ACCESS_KEY_ID:-$(docker exec "${RESOLVED_MINIO_CONTAINER}" printenv MINIO_ROOT_USER 2>/dev/null || true)}"
-    MINIO_PASS="${AWS_SECRET_ACCESS_KEY:-$(docker exec "${RESOLVED_MINIO_CONTAINER}" printenv MINIO_ROOT_PASSWORD 2>/dev/null || true)}"
+    # Use dedicated MINIO_ACCESS_KEY/MINIO_SECRET_KEY so external AWS_ACCESS_KEY_ID never collides with MinIO
+    MINIO_USER="${MINIO_ACCESS_KEY:-$(docker exec "${RESOLVED_MINIO_CONTAINER}" printenv MINIO_ROOT_USER 2>/dev/null || true)}"
+    MINIO_PASS="${MINIO_SECRET_KEY:-$(docker exec "${RESOLVED_MINIO_CONTAINER}" printenv MINIO_ROOT_PASSWORD 2>/dev/null || true)}"
     MINIO_ENDPOINT="${BACKUP_MINIO_ENDPOINT:-http://${RESOLVED_MINIO_CONTAINER}:9000}"
 
     if [ -z "${MINIO_USER}" ] || [ -z "${MINIO_PASS}" ]; then
@@ -364,20 +374,54 @@ fi
 EXTERNAL_OFFSITE_OK=false
 if [ -n "${OFFSITE_S3_BUCKET}" ]; then
     CURRENT_STEP="external-offsite-upload"
-    echo "[4b/6] Replicating to external offsite bucket s3://${OFFSITE_S3_BUCKET}/${OFFSITE_S3_PREFIX}..."
-    if ! command -v aws >/dev/null 2>&1; then
-        echo "[ERROR] OFFSITE_S3_BUCKET is set but aws CLI is not installed." >&2
+    echo "[4b/6] Replicating to external offsite bucket ${OFFSITE_S3_BUCKET}/${OFFSITE_S3_PREFIX}..."
+
+    if [ -n "${OFFSITE_S3_ACCESS_KEY_ID}" ] && [ -n "${OFFSITE_S3_SECRET_ACCESS_KEY}" ] && command -v docker >/dev/null 2>&1; then
+        OFFSITE_ENDPOINT="${OFFSITE_S3_ENDPOINT_URL:-https://s3.${OFFSITE_S3_REGION}.amazonaws.com}"
+        TMP_OFFSITE_ENV_FILE=$(mktemp /tmp/simmaci-offsite-mc.XXXXXX)
+        chmod 600 "${TMP_OFFSITE_ENV_FILE}"
+        {
+            printf 'OFFSITE_ENDPOINT=%s\n' "${OFFSITE_ENDPOINT}"
+            printf 'OFFSITE_ACCESS_KEY=%s\n' "${OFFSITE_S3_ACCESS_KEY_ID}"
+            printf 'OFFSITE_SECRET_KEY=%s\n' "${OFFSITE_S3_SECRET_ACCESS_KEY}"
+            printf 'OFFSITE_S3_BUCKET=%s\n' "${OFFSITE_S3_BUCKET}"
+            printf 'OFFSITE_S3_PREFIX=%s\n' "${OFFSITE_S3_PREFIX}"
+        } > "${TMP_OFFSITE_ENV_FILE}"
+
+        OFFSITE_COPY_ARGS=""
+        for f in "${FILES_TO_UPLOAD[@]}"; do
+            OFFSITE_COPY_ARGS="${OFFSITE_COPY_ARGS} \"/backups/$(basename "${f}")\""
+        done
+
+        docker run --rm \
+            --user 0:0 \
+            --entrypoint /bin/sh \
+            --env-file "${TMP_OFFSITE_ENV_FILE}" \
+            -v "${BACKUP_DIR}:/backups:ro" \
+            "${MC_IMAGE}" \
+            -c "set -e; MC_BIN=\$(command -v mc || echo /usr/bin/mc); \"\$MC_BIN\" alias set offsite \"\$OFFSITE_ENDPOINT\" \"\$OFFSITE_ACCESS_KEY\" \"\$OFFSITE_SECRET_KEY\" --api S3v4 >/dev/null; \"\$MC_BIN\" mb --ignore-existing \"offsite/\$OFFSITE_S3_BUCKET\" >/dev/null 2>&1 || true; for f in ${OFFSITE_COPY_ARGS}; do \"\$MC_BIN\" cp \"\$f\" \"offsite/\$OFFSITE_S3_BUCKET/\$OFFSITE_S3_PREFIX/\"; done"
+
+        rm -f "${TMP_OFFSITE_ENV_FILE}"
+        TMP_OFFSITE_ENV_FILE=""
+        EXTERNAL_OFFSITE_OK=true
+        echo "OK: External offsite upload succeeded via mc container."
+    elif command -v aws >/dev/null 2>&1; then
+        AWS_ARGS=()
+        if [ -n "${OFFSITE_S3_ENDPOINT_URL}" ]; then
+            AWS_ARGS+=(--endpoint-url "${OFFSITE_S3_ENDPOINT_URL}")
+        fi
+        for f in "${FILES_TO_UPLOAD[@]}"; do
+            AWS_ACCESS_KEY_ID="${OFFSITE_S3_ACCESS_KEY_ID:-${AWS_ACCESS_KEY_ID:-}}" \
+            AWS_SECRET_ACCESS_KEY="${OFFSITE_S3_SECRET_ACCESS_KEY:-${AWS_SECRET_ACCESS_KEY:-}}" \
+            AWS_DEFAULT_REGION="${OFFSITE_S3_REGION}" \
+            aws "${AWS_ARGS[@]}" s3 cp "${f}" "s3://${OFFSITE_S3_BUCKET}/${OFFSITE_S3_PREFIX}/$(basename "${f}")"
+        done
+        EXTERNAL_OFFSITE_OK=true
+        echo "OK: External offsite upload succeeded via aws CLI."
+    else
+        echo "[ERROR] OFFSITE_S3_BUCKET is set but neither mc credentials (OFFSITE_S3_ACCESS_KEY_ID/SECRET) nor aws CLI are available." >&2
         exit 1
     fi
-    AWS_ARGS=()
-    if [ -n "${OFFSITE_S3_ENDPOINT_URL}" ]; then
-        AWS_ARGS+=(--endpoint-url "${OFFSITE_S3_ENDPOINT_URL}")
-    fi
-    for f in "${FILES_TO_UPLOAD[@]}"; do
-        aws "${AWS_ARGS[@]}" s3 cp "${f}" "s3://${OFFSITE_S3_BUCKET}/${OFFSITE_S3_PREFIX}/$(basename "${f}")"
-    done
-    EXTERNAL_OFFSITE_OK=true
-    echo "OK: External offsite upload succeeded."
 fi
 
 # FAIL-LOUD GATE: Never report success and never prune if required upload failed

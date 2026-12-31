@@ -149,8 +149,9 @@ else
 
     NETS=$(docker inspect "${MINIO_CONTAINER}" --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}')
     MINIO_NETWORK="${DOCKER_NETWORK:-$(echo "${NETS}" | tr ' ' '\n' | grep -E 'simmaci-network$' | head -n1 || echo "${NETS}" | awk '{print $1}')}"
-    MINIO_USER="${AWS_ACCESS_KEY_ID:-$(docker exec "${MINIO_CONTAINER}" printenv MINIO_ROOT_USER)}"
-    MINIO_PASS="${AWS_SECRET_ACCESS_KEY:-$(docker exec "${MINIO_CONTAINER}" printenv MINIO_ROOT_PASSWORD)}"
+    # Use dedicated MINIO_ACCESS_KEY/MINIO_SECRET_KEY so external AWS_ACCESS_KEY_ID never collides with MinIO
+    MINIO_USER="${MINIO_ACCESS_KEY:-$(docker exec "${MINIO_CONTAINER}" printenv MINIO_ROOT_USER)}"
+    MINIO_PASS="${MINIO_SECRET_KEY:-$(docker exec "${MINIO_CONTAINER}" printenv MINIO_ROOT_PASSWORD)}"
     MINIO_ENDPOINT="${BACKUP_MINIO_ENDPOINT:-http://${MINIO_CONTAINER}:9000}"
 
     TMP_ENV_FILE=$(mktemp /tmp/simmaci-drill-mc.XXXXXX)
@@ -290,6 +291,7 @@ EXPECTED_RLS_POLICIES=$(json_extract_value "${MANIFEST_LOCAL}" "rls_policy_count
 EXPECTED_SEQS=$(json_extract_value "${MANIFEST_LOCAL}" "sequence_count")
 EXPECTED_NIM_UNIQUE=$(json_extract_value "${MANIFEST_LOCAL}" "teachers_nim_unique_valid")
 EXPECTED_NIM_UNIQUE="${EXPECTED_NIM_UNIQUE:-0}"
+EXPECTED_NUPTK_UNIQUE=$(json_extract_value "${MANIFEST_LOCAL}" "teachers_nuptk_unique_valid")
 
 ACTUAL_TABLES=$(drill_psql "SELECT COUNT(*) FROM pg_tables WHERE schemaname = 'public';")
 ACTUAL_VALID_IDX=$(drill_psql "SELECT COUNT(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND i.indisvalid = true;")
@@ -299,6 +301,7 @@ ACTUAL_RLS_POLICIES=$(drill_psql "SELECT COUNT(*) FROM pg_policies WHERE scheman
 ACTUAL_SEQS=$(drill_psql "SELECT COUNT(*) FROM pg_sequences WHERE schemaname = 'public';")
 ACTUAL_EXTS=$(drill_psql "SELECT string_agg(extname || '@' || extversion, ', ' ORDER BY extname) FROM pg_extension;")
 NIM_UNIQUE_VALID=$(drill_psql "SELECT COUNT(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'teachers_nomor_induk_maarif_unique' AND i.indisvalid = true;")
+NUPTK_UNIQUE_VALID=$(drill_psql "SELECT COUNT(*) FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'teachers_nuptk_unique' AND i.indisvalid = true;")
 
 FAILURES=0
 
@@ -320,6 +323,11 @@ assert_eq "invalid_index_count" "0" "${ACTUAL_INVALID_IDX}"
 assert_eq "teachers_nomor_induk_maarif_unique_valid" "${EXPECTED_NIM_UNIQUE}" "${NIM_UNIQUE_VALID}"
 if [ "${NIM_UNIQUE_VALID}" = "0" ]; then
     echo "  [SCHEMA DRIFT WARNING] teachers_nomor_induk_maarif_unique is missing in source DB (tracked for P2.3 remediation)."
+fi
+if [ -n "${EXPECTED_NUPTK_UNIQUE}" ]; then
+    assert_eq "teachers_nuptk_unique_valid" "${EXPECTED_NUPTK_UNIQUE}" "${NUPTK_UNIQUE_VALID}"
+else
+    echo "  [INFO] teachers_nuptk_unique_valid in restored DB: ${NUPTK_UNIQUE_VALID} (not in legacy manifest)."
 fi
 assert_eq "rls_enabled_table_count" "${EXPECTED_RLS_TABLES}" "${ACTUAL_RLS_TABLES}"
 assert_eq "rls_policy_count" "${EXPECTED_RLS_POLICIES}" "${ACTUAL_RLS_POLICIES}"

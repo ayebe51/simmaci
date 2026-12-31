@@ -1,16 +1,72 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { render, screen, waitFor, within, fireEvent } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { BrowserRouter } from "react-router-dom"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import WaBlastCreatePage from "../WaBlastCreatePage"
 import * as waBlastService from "../services/waBlastService"
-import { waBlastConfigService } from "../services/waBlastConfigService"
+import * as waBlastConfigService from "../services/waBlastConfigService"
+import type { PreviewRecipientsResponse, WaBlast, WaBlastConfig } from "../types/waBlast.types"
 import { toast } from "sonner"
+
+const createMockBlast = (overrides: Partial<WaBlast> = {}): WaBlast => ({
+  id: 1,
+  title: "Test Blast",
+  recipient_category: "kepala_sekolah",
+  school_ids: null,
+  jenjang_filter: null,
+  message_body: "Test message",
+  attachment_path: null,
+  attachment_name: null,
+  blast_status: "sending",
+  scheduled_at: null,
+  sent_at: null,
+  completed_at: null,
+  total_recipients: 1,
+  sent_count: 0,
+  failed_count: 0,
+  invalid_count: 0,
+  parent_blast_id: null,
+  created_by: 1,
+  error_message: null,
+  created_at: "2024-01-01T00:00:00Z",
+  updated_at: "2024-01-01T00:00:00Z",
+  ...overrides,
+})
+
+const mockValidConfig: WaBlastConfig = {
+  id: 1,
+  api_url: "https://go-wa.example.com",
+  api_token: "***",
+  sender_number: "6281234567890",
+  device_id: "default",
+  max_recipients_per_session: 500,
+  max_daily_messages: 1000,
+  updated_by: 1,
+  created_at: "2024-01-01T00:00:00Z",
+  updated_at: "2024-01-01T00:00:00Z",
+}
 
 // Mock services
 vi.mock("../services/waBlastService")
 vi.mock("../services/waBlastConfigService")
+vi.mock("../services/waBlastTemplateService", () => ({
+  getTemplates: vi.fn().mockResolvedValue([]),
+  getTemplate: vi.fn(),
+  createTemplate: vi.fn(),
+  updateTemplate: vi.fn(),
+  deleteTemplate: vi.fn(),
+}))
+vi.mock("@/lib/api", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api")>()
+  return {
+    ...actual,
+    schoolApi: {
+      ...actual.schoolApi,
+      list: vi.fn().mockResolvedValue([]),
+    },
+  }
+})
 vi.mock("sonner")
 
 // Mock navigate
@@ -43,19 +99,7 @@ describe("WaBlastCreatePage Integration Tests", () => {
     vi.clearAllMocks()
     
     // Mock config service to return valid config
-    vi.mocked(waBlastConfigService.getConfig).mockResolvedValue({
-      success: true,
-      data: {
-        id: 1,
-        api_url: "https://go-wa.example.com",
-        api_token: "***",
-        sender_number: "6281234567890",
-        max_recipients_per_session: 500,
-        max_daily_messages: 1000,
-        created_at: "2024-01-01T00:00:00Z",
-        updated_at: "2024-01-01T00:00:00Z",
-      },
-    })
+    vi.mocked(waBlastConfigService.getConfig).mockResolvedValue(mockValidConfig)
   })
 
   it("should render all form sections", async () => {
@@ -73,10 +117,7 @@ describe("WaBlastCreatePage Integration Tests", () => {
   })
 
   it("should show warning when config is missing", async () => {
-    vi.mocked(waBlastConfigService.getConfig).mockResolvedValue({
-      success: true,
-      data: null,
-    })
+    vi.mocked(waBlastConfigService.getConfig).mockResolvedValue(null)
 
     render(<WaBlastCreatePage />, { wrapper: createWrapper() })
 
@@ -130,28 +171,26 @@ describe("WaBlastCreatePage Integration Tests", () => {
 
   it("should preview recipients successfully", async () => {
     const user = userEvent.setup()
-    const mockPreviewData = {
-      success: true,
-      data: {
-        recipients: [
-          {
-            recipient_name: "Ahmad Dahlan",
-            school_name: "MI Maarif NU 01",
-            phone_number: "628123456789",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-          {
-            recipient_name: "Siti Aminah",
-            school_name: "MI Maarif NU 02",
-            phone_number: "628987654321",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-        ],
-        valid_count: 2,
-        invalid_count: 0,
-      },
+    const mockPreviewData: PreviewRecipientsResponse = {
+      recipients: [
+        {
+          recipient_name: "Ahmad Dahlan",
+          school_name: "MI Maarif NU 01",
+          phone_number: "628123456789",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+        {
+          recipient_name: "Siti Aminah",
+          school_name: "MI Maarif NU 02",
+          phone_number: "628987654321",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+      ],
+      valid_count: 2,
+      invalid_count: 0,
+      total_count: 2,
     }
 
     vi.mocked(waBlastService.previewRecipients).mockResolvedValue(mockPreviewData)
@@ -193,8 +232,10 @@ describe("WaBlastCreatePage Integration Tests", () => {
     // Find message composer textarea
     const messageTextarea = screen.getByRole("textbox", { name: /isi pesan/i })
     
-    // Simulate template selection by typing directly
-    await user.type(messageTextarea, "Yth. {{nama}} dari {{nama_sekolah}}")
+    // Simulate template selection by setting value directly (curly braces are special in userEvent.type)
+    fireEvent.change(messageTextarea, {
+      target: { value: "Yth. {{nama}} dari {{nama_sekolah}}" },
+    })
 
     expect(messageTextarea).toHaveValue("Yth. {{nama}} dari {{nama_sekolah}}")
   })
@@ -222,31 +263,26 @@ describe("WaBlastCreatePage Integration Tests", () => {
 
   it("should submit form successfully with immediate send", async () => {
     const user = userEvent.setup()
-    const mockPreviewData = {
-      success: true,
-      data: {
-        recipients: [
-          {
-            recipient_name: "Ahmad Dahlan",
-            school_name: "MI Maarif NU 01",
-            phone_number: "628123456789",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-        ],
-        valid_count: 1,
-        invalid_count: 0,
-      },
+    const mockPreviewData: PreviewRecipientsResponse = {
+      recipients: [
+        {
+          recipient_name: "Ahmad Dahlan",
+          school_name: "MI Maarif NU 01",
+          phone_number: "628123456789",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+      ],
+      valid_count: 1,
+      invalid_count: 0,
+      total_count: 1,
     }
 
-    const mockCreateResponse = {
-      success: true,
-      data: {
-        id: 1,
-        title: "Test Blast",
-        blast_status: "sending",
-      },
-    }
+    const mockCreateResponse = createMockBlast({
+      id: 1,
+      title: "Test Blast",
+      blast_status: "sending",
+    })
 
     vi.mocked(waBlastService.previewRecipients).mockResolvedValue(mockPreviewData)
     vi.mocked(waBlastService.createBlast).mockResolvedValue(mockCreateResponse)
@@ -296,31 +332,26 @@ describe("WaBlastCreatePage Integration Tests", () => {
 
   it("should submit form successfully with scheduled send", async () => {
     const user = userEvent.setup()
-    const mockPreviewData = {
-      success: true,
-      data: {
-        recipients: [
-          {
-            recipient_name: "Ahmad Dahlan",
-            school_name: "MI Maarif NU 01",
-            phone_number: "628123456789",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-        ],
-        valid_count: 1,
-        invalid_count: 0,
-      },
+    const mockPreviewData: PreviewRecipientsResponse = {
+      recipients: [
+        {
+          recipient_name: "Ahmad Dahlan",
+          school_name: "MI Maarif NU 01",
+          phone_number: "628123456789",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+      ],
+      valid_count: 1,
+      invalid_count: 0,
+      total_count: 1,
     }
 
-    const mockCreateResponse = {
-      success: true,
-      data: {
-        id: 2,
-        title: "Scheduled Blast",
-        blast_status: "scheduled",
-      },
-    }
+    const mockCreateResponse = createMockBlast({
+      id: 2,
+      title: "Scheduled Blast",
+      blast_status: "scheduled",
+    })
 
     vi.mocked(waBlastService.previewRecipients).mockResolvedValue(mockPreviewData)
     vi.mocked(waBlastService.createBlast).mockResolvedValue(mockCreateResponse)
@@ -369,21 +400,19 @@ describe("WaBlastCreatePage Integration Tests", () => {
 
   it("should handle API errors gracefully", async () => {
     const user = userEvent.setup()
-    const mockPreviewData = {
-      success: true,
-      data: {
-        recipients: [
-          {
-            recipient_name: "Ahmad Dahlan",
-            school_name: "MI Maarif NU 01",
-            phone_number: "628123456789",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-        ],
-        valid_count: 1,
-        invalid_count: 0,
-      },
+    const mockPreviewData: PreviewRecipientsResponse = {
+      recipients: [
+        {
+          recipient_name: "Ahmad Dahlan",
+          school_name: "MI Maarif NU 01",
+          phone_number: "628123456789",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+      ],
+      valid_count: 1,
+      invalid_count: 0,
+      total_count: 1,
     }
 
     vi.mocked(waBlastService.previewRecipients).mockResolvedValue(mockPreviewData)
@@ -436,28 +465,26 @@ describe("WaBlastCreatePage Integration Tests", () => {
 
   it("should allow removing recipients from preview", async () => {
     const user = userEvent.setup()
-    const mockPreviewData = {
-      success: true,
-      data: {
-        recipients: [
-          {
-            recipient_name: "Ahmad Dahlan",
-            school_name: "MI Maarif NU 01",
-            phone_number: "628123456789",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-          {
-            recipient_name: "Siti Aminah",
-            school_name: "MI Maarif NU 02",
-            phone_number: "628987654321",
-            recipient_type: "kepala_sekolah",
-            is_valid: true,
-          },
-        ],
-        valid_count: 2,
-        invalid_count: 0,
-      },
+    const mockPreviewData: PreviewRecipientsResponse = {
+      recipients: [
+        {
+          recipient_name: "Ahmad Dahlan",
+          school_name: "MI Maarif NU 01",
+          phone_number: "628123456789",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+        {
+          recipient_name: "Siti Aminah",
+          school_name: "MI Maarif NU 02",
+          phone_number: "628987654321",
+          recipient_type: "kepala_sekolah",
+          is_valid: true,
+        },
+      ],
+      valid_count: 2,
+      invalid_count: 0,
+      total_count: 2,
     }
 
     vi.mocked(waBlastService.previewRecipients).mockResolvedValue(mockPreviewData)

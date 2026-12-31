@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\SkDocument;
 
+use App\Services\NormalizationService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SubmitSkRequest extends FormRequest
@@ -9,6 +10,23 @@ class SubmitSkRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $normalizer = app(NormalizationService::class);
+
+        $merged = [];
+        if ($this->exists('nuptk')) {
+            $merged['nuptk'] = $normalizer->normalizeNuptk($this->input('nuptk'));
+        }
+        if ($this->exists('nomor_induk_maarif')) {
+            $merged['nomor_induk_maarif'] = $normalizer->normalizeNim($this->input('nomor_induk_maarif'));
+        }
+
+        if ($merged !== []) {
+            $this->merge($merged);
+        }
     }
 
     public function rules(): array

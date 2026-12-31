@@ -184,7 +184,7 @@ class TeacherImportPreviewService
                 break;
             }
         }
-        $nuptk = $nuptk ? ltrim(trim((string) $nuptk), "' ") : null;
+        $nuptk = $this->normalizationService->normalizeNuptk($nuptk !== null ? (string) $nuptk : null);
         if ($nuptk !== null && preg_match('/^1134\d{5}$/', $nuptk)) {
             if (empty($normalizedRow['nomor_induk_maarif'])) {
                 $normalizedRow['nomor_induk_maarif'] = $nuptk;

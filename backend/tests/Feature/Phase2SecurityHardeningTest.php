@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Http\Middleware\EnsureFilamentAdminEnabled;
+use App\Http\Requests\SkDocument\SubmitSkRequest;
 use App\Models\School;
 use App\Models\Teacher;
 use App\Models\User;
 use App\Services\NormalizationService;
+use App\Services\TeacherImportPreviewService;
 use App\Support\ErrorSanitizer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -153,6 +155,8 @@ class Phase2SecurityHardeningTest extends TestCase
         $this->assertIsString($frontendSecurityConf);
 
         $this->assertStringNotContainsString("'unsafe-eval'", $backendConf);
+        $this->assertStringNotContainsString("'unsafe-eval'", $frontendSecurityConf);
+        $this->assertDoesNotMatchRegularExpression("/script-src[^;]*'unsafe-inline'/", $frontendSecurityConf);
         $this->assertStringContainsString('Content-Security-Policy-Report-Only', $backendConf);
         $this->assertStringContainsString('Content-Security-Policy-Report-Only', $frontendSecurityConf);
     }
@@ -318,5 +322,52 @@ class Phase2SecurityHardeningTest extends TestCase
             'nama' => 'Guru Trim Dup A',
             'nuptk' => ' 9999888877776666 ',
         ]);
+    }
+
+    #[Test]
+    public function submit_sk_request_and_import_preview_normalize_placeholder_nuptk_to_null(): void
+    {
+        $school = School::factory()->create(['nama' => 'MI Uji Nuptk']);
+        $operator = User::factory()->create([
+            'role' => 'operator',
+            'school_id' => $school->id,
+            'unit' => 'MI Uji Nuptk',
+            'is_active' => true,
+        ]);
+
+        // 1. SubmitSkRequest::prepareForValidation() normalizes placeholder NUPTK & preserves valid NUPTK
+        foreach (['-', '0', '_', '0000000000000000'] as $placeholder) {
+            $formRequest = SubmitSkRequest::create('/api/sk/submit', 'POST', [
+                'nama' => 'Guru Uji SK',
+                'nuptk' => $placeholder,
+                'jenis_sk' => 'GTY',
+                'unit_kerja' => 'MI Uji Nuptk',
+                'surat_permohonan_url' => 'uploads/surat.pdf',
+            ]);
+            $formRequest->setContainer(app());
+            $formRequest->setRedirector(app('redirect'));
+            $formRequest->validateResolved();
+
+            $this->assertNull($formRequest->validated()['nuptk'], "Placeholder '{$placeholder}' should normalize to null");
+        }
+
+        // 2. TeacherImportPreviewService converts zero-only & dashed NUPTK to null instead of passing ctype_digit('0')
+        $previewService = app(TeacherImportPreviewService::class);
+        $preview = $previewService->preview([
+            [
+                'nama' => 'Guru Preview Zero',
+                'nuptk' => '0000000000000000',
+                'unit_kerja' => 'MI Uji Nuptk',
+            ],
+            [
+                'nama' => 'Guru Preview Dashed',
+                'nuptk' => '1234-5678-9012-3456',
+                'unit_kerja' => 'MI Uji Nuptk',
+            ],
+        ], $operator);
+
+        $this->assertSame(200, $preview['status']);
+        $this->assertArrayNotHasKey('nuptk', $preview['body']['previews'][0]['payload']);
+        $this->assertSame('1234567890123456', $preview['body']['previews'][1]['payload']['nuptk']);
     }
 }

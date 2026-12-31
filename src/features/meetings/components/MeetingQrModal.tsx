@@ -62,6 +62,17 @@ export const MeetingQrModal: React.FC<MeetingQrModalProps> = ({
   const [copied, setCopied] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
+  useEffect(() => {
+    if (isOpen) {
+      document.body.classList.add('has-qr-standee-modal');
+    } else {
+      document.body.classList.remove('has-qr-standee-modal');
+    }
+    return () => {
+      document.body.classList.remove('has-qr-standee-modal');
+    };
+  }, [isOpen]);
+
   // Prioritaskan URL Walk-In bersih agar QR Code ringkas, cepat dipindai, dan tidak terbebani query params signature
   // Format bersih: ${origin}/meetings/${meeting.id}/walk-in (Level M ~29x29 modul, terbaca instan di semua HP)
   const qrUrl = `${window.location.origin}/meetings/${meeting.id}/walk-in`;
@@ -464,72 +475,6 @@ export const MeetingQrModal: React.FC<MeetingQrModalProps> = ({
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
 
       <DialogContent className="max-w-3xl max-h-[92vh] overflow-y-auto p-4 sm:p-6 print:p-0 print:border-0 print:shadow-none print:max-w-none print:w-full print:bg-white">
-        {/* Style khusus untuk cetak Standee / Poster A5 jika user tekan Ctrl+P */}
-        <style dangerouslySetInnerHTML={{ __html: `
-          @media print {
-            @page {
-              size: A5 portrait;
-              margin: 5mm 6mm;
-            }
-            html, body {
-              overflow: visible !important;
-              height: auto !important;
-              background: white !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-            #root,
-            [data-radix-dialog-overlay],
-            .no-print,
-            button {
-              display: none !important;
-            }
-            [data-radix-portal] {
-              display: block !important;
-              position: static !important;
-            }
-            [role="dialog"] {
-              display: block !important;
-              position: static !important;
-              transform: none !important;
-              max-width: 100% !important;
-              max-height: none !important;
-              width: 100% !important;
-              height: auto !important;
-              overflow: visible !important;
-              margin: 0 !important;
-              padding: 0 !important;
-              border: none !important;
-              box-shadow: none !important;
-              background: white !important;
-            }
-            #printable-qr-standee {
-              display: flex !important;
-              flex-direction: column !important;
-              align-items: center !important;
-              justify-content: space-between !important;
-              width: 100% !important;
-              max-width: 136mm !important;
-              min-height: 198mm !important;
-              margin: 0 auto !important;
-              padding: 4mm 5mm !important;
-              border: 2px double #a7f3d0 !important;
-              border-radius: 14px !important;
-              box-shadow: none !important;
-              background: white !important;
-              page-break-inside: avoid !important;
-              break-inside: avoid !important;
-            }
-            #printable-qr-standee .qr-container-standee svg {
-              width: 70mm !important;
-              height: 70mm !important;
-              max-width: 100% !important;
-              max-height: 100% !important;
-              display: block !important;
-            }
-          }
-        ` }} />
-
         {/* Header Modal (Hidden saat print) */}
         <DialogHeader className="no-print pb-2 border-b">
           <div className="flex items-center justify-between">

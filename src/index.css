@@ -81,6 +81,72 @@
   }
 }
 
+@page qr-standee {
+  size: A5 portrait;
+  margin: 5mm 6mm;
+}
+
+@media print {
+  html:has(body.has-qr-standee-modal),
+  body.has-qr-standee-modal {
+    overflow: visible !important;
+    height: auto !important;
+    background: white !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body.has-qr-standee-modal #root,
+  body.has-qr-standee-modal [data-radix-dialog-overlay],
+  body.has-qr-standee-modal .no-print,
+  body.has-qr-standee-modal button {
+    display: none !important;
+  }
+  body.has-qr-standee-modal [data-radix-portal] {
+    display: block !important;
+    position: static !important;
+  }
+  body.has-qr-standee-modal [role="dialog"] {
+    display: block !important;
+    position: static !important;
+    transform: none !important;
+    max-width: 100% !important;
+    max-height: none !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: white !important;
+  }
+  body.has-qr-standee-modal #printable-qr-standee {
+    page: qr-standee;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    max-width: 136mm !important;
+    min-height: 198mm !important;
+    margin: 0 auto !important;
+    padding: 4mm 5mm !important;
+    border: 2px double #a7f3d0 !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    background: white !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  body.has-qr-standee-modal #printable-qr-standee .qr-container-standee svg {
+    width: 70mm !important;
+    height: 70mm !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    display: block !important;
+  }
+}
+
 @layer base {
   :root {
     --background: 150 20% 99%; /* Very slight emerald tint background */

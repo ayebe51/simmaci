@@ -27,6 +27,7 @@ fi
 # 2. Atomic promotion: Always overwrite entrypoint files with fresh versions
 echo "==> Promoting fresh entrypoint manifests..."
 [ -f "${STAGING_DIR}/index.html" ] && cp -f "${STAGING_DIR}/index.html" "${TARGET_DIR}/index.html"
+[ -f "${STAGING_DIR}/preloader.css" ] && cp -f "${STAGING_DIR}/preloader.css" "${TARGET_DIR}/preloader.css"
 [ -f "${STAGING_DIR}/version.json" ] && cp -f "${STAGING_DIR}/version.json" "${TARGET_DIR}/version.json"
 [ -f "${STAGING_DIR}/sw.js" ] && cp -f "${STAGING_DIR}/sw.js" "${TARGET_DIR}/sw.js"
 [ -f "${STAGING_DIR}/manifest.webmanifest" ] && cp -f "${STAGING_DIR}/manifest.webmanifest" "${TARGET_DIR}/manifest.webmanifest"

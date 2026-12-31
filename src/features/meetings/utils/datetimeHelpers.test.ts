@@ -1,34 +1,10 @@
 /**
  * Tests for datetime helper functions used in meeting forms.
- * Verifies that timezone conversion does not shift hours.
+ * Verifies that WIB (+07:00) wall-clock formatting is timezone-agnostic across CI (UTC) and browser locales.
  */
 
 import { describe, it, expect } from 'vitest';
-
-/**
- * Replicated from MeetingCreatePage/MeetingEditPage.
- * Convert datetime-local string to ISO 8601 with timezone offset.
- * Does NOT use new Date() to parse the input to avoid UTC ambiguity.
- */
-function toBackendDatetime(datetimeLocal: string): string {
-  if (!datetimeLocal) return datetimeLocal;
-  const withSeconds = datetimeLocal.length === 16 ? `${datetimeLocal}:00` : datetimeLocal;
-  // Hardcode WIB (+07:00) — this app is for Indonesia
-  return `${withSeconds}+07:00`;
-}
-
-/**
- * Convert ISO 8601 datetime from backend to datetime-local input format.
- */
-function toDatetimeLocal(iso: string): string {
-  if (!iso) return '';
-  const date = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return (
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}` +
-    `T${pad(date.getHours())}:${pad(date.getMinutes())}`
-  );
-}
+import { toBackendDatetime, toDatetimeLocal } from './datetimeHelpers';
 
 describe('toBackendDatetime', () => {
   it('appends seconds when missing', () => {
@@ -38,7 +14,6 @@ describe('toBackendDatetime', () => {
 
   it('preserves the exact hour from input without shifting', () => {
     const result = toBackendDatetime('2026-05-12T08:00');
-    // The hour in the result must be 08, not shifted by timezone
     expect(result.substring(11, 13)).toBe('08');
   });
 
@@ -47,29 +22,22 @@ describe('toBackendDatetime', () => {
     expect(result.substring(14, 16)).toBe('30');
   });
 
-  it('includes timezone offset in result', () => {
+  it('includes +07:00 WIB timezone offset in result', () => {
     const result = toBackendDatetime('2026-05-12T08:00');
-    // Must end with +HH:MM or -HH:MM
-    expect(result).toMatch(/[+-]\d{2}:\d{2}$/);
+    expect(result).toBe('2026-05-12T08:00:00+07:00');
   });
 
   it('returns empty string for empty input', () => {
     expect(toBackendDatetime('')).toBe('');
   });
 
-  it('does not double-shift when round-tripping through toDatetimeLocal', () => {
-    // Simulate: user inputs 08:00 → send to backend → backend returns UTC → display back
+  it('does not shift hours when round-tripping backend wall-clock ISO through toDatetimeLocal regardless of runner TZ', () => {
+    // Meeting::serializeDate formats stored Asia/Jakarta wall-clock time as Y-m-d\TH:i:s
     const userInput = '2026-05-12T08:00';
     const sentToBackend = toBackendDatetime(userInput);
+    const backendSerializedIso = sentToBackend.slice(0, 19);
 
-    // Parse the sent value as a Date (simulating what backend stores and returns)
-    const backendDate = new Date(sentToBackend);
-    const backendIso = backendDate.toISOString(); // UTC format
-
-    // Convert back to datetime-local for display
-    const displayedBack = toDatetimeLocal(backendIso);
-
-    // The displayed time must match the original input
+    const displayedBack = toDatetimeLocal(backendSerializedIso);
     expect(displayedBack).toBe(userInput);
   });
 
@@ -89,13 +57,12 @@ describe('toDatetimeLocal', () => {
     expect(toDatetimeLocal('')).toBe('');
   });
 
-  it('formats ISO UTC datetime to local datetime-local format', () => {
-    // Create a date at a known local time
-    const localHour = new Date().getHours();
-    const now = new Date();
-    const result = toDatetimeLocal(now.toISOString());
-    // The hour in result should match local hour
-    const resultHour = parseInt(result.substring(11, 13));
-    expect(resultHour).toBe(localHour);
+  it('returns empty string for malformed non-ISO input', () => {
+    expect(toDatetimeLocal('not-a-date')).toBe('');
+  });
+
+  it('extracts YYYY-MM-DDTHH:mm from ISO string without timezone shift', () => {
+    expect(toDatetimeLocal('2026-05-14T08:30:00.000000Z')).toBe('2026-05-14T08:30');
+    expect(toDatetimeLocal('2026-05-14T15:45:00+07:00')).toBe('2026-05-14T15:45');
   });
 });

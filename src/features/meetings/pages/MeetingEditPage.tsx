@@ -26,28 +26,7 @@ import { schoolApi, apiClient } from '@/lib/api';
 import { UpdateMeetingPayload, ParticipantInput } from '../types/meeting.types';
 import { toast } from 'sonner';
 
-/**
- * Convert a datetime-local string to ISO 8601 with timezone offset.
- * Hardcodes WIB (+07:00) since this app is for Indonesia.
- */
-function toBackendDatetime(datetimeLocal: string): string {
-  if (!datetimeLocal) return datetimeLocal;
-  const withSeconds = datetimeLocal.length === 16 ? `${datetimeLocal}:00` : datetimeLocal;
-  return `${withSeconds}+07:00`;
-}
-
-/**
- * Convert ISO 8601 datetime to datetime-local input format (YYYY-MM-DDTHH:mm).
- * Extracts date/time directly from string to avoid browser timezone conversion.
- * Backend stores in WIB, so "2026-05-14T08:00:00.000000Z" means 08:00 WIB.
- */
-function toDatetimeLocal(iso: string): string {
-  if (!iso) return '';
-  // Extract YYYY-MM-DDTHH:mm directly — no Date() to avoid UTC→local shift
-  const match = iso.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/);
-  if (match) return `${match[1]}T${match[2]}`;
-  return '';
-}
+import { toBackendDatetime, toDatetimeLocal } from '../utils/datetimeHelpers';
 
 const participantSchema = z.object({
   id: z.number().optional(),

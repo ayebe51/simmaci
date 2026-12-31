@@ -59,8 +59,7 @@ const participantSchema = z.object({
   instansi: z.string().min(1, 'Instansi wajib diisi'),
   phone_number: z
     .string()
-    .nullish()
-    .transform((val) => val ?? '')
+    .optional()
     .refine(
       (val) => !val || val.trim() === '' || val.replace(/\D/g, '').length >= 8,
       { message: 'Nomor WhatsApp minimal 8 digit jika diisi' }

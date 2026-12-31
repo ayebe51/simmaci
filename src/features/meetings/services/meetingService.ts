@@ -20,12 +20,19 @@ export const meetingService = {
     // apiClient interceptor unwraps { success, message, data: { items, meta } } → data = { items, meta }
     const d = response.data;
     if (d && d.items !== undefined) {
+      const currentPage = d.meta?.currentPage ?? 1;
+      const perPage = d.meta?.perPage ?? 20;
+      const total = d.meta?.total ?? 0;
+      const from = d.meta?.from ?? (d.items.length > 0 ? (currentPage - 1) * perPage + 1 : 0);
+      const to = d.meta?.to ?? (d.items.length > 0 ? from + d.items.length - 1 : 0);
       return {
         data: d.items,
-        current_page: d.meta?.currentPage ?? 1,
+        current_page: currentPage,
         last_page: d.meta?.lastPage ?? 1,
-        per_page: d.meta?.perPage ?? 20,
-        total: d.meta?.total ?? 0,
+        per_page: perPage,
+        total,
+        from,
+        to,
       };
     }
     return d;

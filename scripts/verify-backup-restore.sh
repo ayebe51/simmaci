@@ -249,15 +249,21 @@ docker run -d \
     "${PG_DRILL_IMAGE}" >/dev/null
 
 READY=false
-for _ in $(seq 1 30); do
-    if docker exec "${DRILL_CONTAINER}" pg_isready -U "${DRILL_DB_USER}" -d "${DRILL_DB_NAME}" >/dev/null 2>&1; then
-        READY=true
-        break
+for _ in $(seq 1 45); do
+    # Use 127.0.0.1 TCP check so temporary initdb unix-socket-only daemon does not trigger false readiness
+    if docker exec -e PGPASSWORD="drill_ephemeral_password_only" "${DRILL_CONTAINER}" \
+        psql -h 127.0.0.1 -U "${DRILL_DB_USER}" -d "${DRILL_DB_NAME}" -tAc "SELECT 1" 2>/dev/null | grep -qx "1"; then
+        sleep 1
+        if docker exec -e PGPASSWORD="drill_ephemeral_password_only" "${DRILL_CONTAINER}" \
+            psql -h 127.0.0.1 -U "${DRILL_DB_USER}" -d "${DRILL_DB_NAME}" -tAc "SELECT 1" 2>/dev/null | grep -qx "1"; then
+            READY=true
+            break
+        fi
     fi
     sleep 1
 done
 if [ "${READY}" != "true" ]; then
-    echo "[FAIL] Disposable PostgreSQL 16 container did not become ready within 30s." >&2
+    echo "[FAIL] Disposable PostgreSQL 16 container did not become ready within 45s." >&2
     exit 1
 fi
 

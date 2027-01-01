@@ -139,7 +139,7 @@ function simulateMultiDocGenerate_UNFIXED(
   batchSize: number,
   tembusanPerDoc = 6
 ): Array<{ documentIndex: number; tembusan: Array<{ nomor: number }> }> {
-  const results = []
+  const results: Array<{ documentIndex: number; tembusan: Array<{ nomor: number }> }> = []
   for (let i = 0; i < batchSize; i++) {
     const tembusan = buildTembusanArray_UNFIXED(tembusanPerDoc)
     results.push({ documentIndex: i, tembusan })

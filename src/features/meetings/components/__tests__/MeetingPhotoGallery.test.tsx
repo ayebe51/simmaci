@@ -1,7 +1,62 @@
+import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MeetingPhotoGallery } from '../MeetingPhotoGallery';
+import { meetingPhotoService } from '../../services/meetingPhotoService';
+import type { MeetingPhoto } from '../../types/meeting.types';
+
+vi.mock('yet-another-react-lightbox', () => ({
+  default: ({
+    open,
+    close,
+    slides,
+    index,
+  }: {
+    open: boolean;
+    close: () => void;
+    slides: Array<{ src: string; title?: string }>;
+    index: number;
+  }) =>
+    open ? (
+      <div role="dialog" aria-label="Lightbox">
+        <img src={slides[index]?.src} alt={slides[index]?.title || 'Lightbox image'} />
+        <button type="button" onClick={close}>
+          Close
+        </button>
+      </div>
+    ) : null,
+}));
+
+vi.mock('../../services/meetingPhotoService', () => ({
+  meetingPhotoService: {
+    getFileUrl: vi.fn((path: string) => `https://example.com/storage/${path}`),
+    getThumbnailUrl: vi.fn((path: string | null) =>
+      path ? `https://example.com/storage/${path}` : null
+    ),
+    delete: vi.fn(),
+    downloadAsZip: vi.fn(),
+  },
+}));
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+const mockPhotoService = vi.mocked(meetingPhotoService);
+
+function renderWithQueryClient(ui: React.ReactElement) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+  );
+}
 
 /**
  * MeetingPhotoGallery Component Tests
@@ -10,216 +65,106 @@ import { MeetingPhotoGallery } from '../MeetingPhotoGallery';
  * **Validates: Requirements 34**
  */
 describe('MeetingPhotoGallery', () => {
-  const mockPhotos = [
+  const mockPhotos: MeetingPhoto[] = [
     {
       id: 1,
-      original_filename: 'photo1.jpg',
-      photo_url: 'https://example.com/photo1.jpg',
-      thumbnail_url: 'https://example.com/thumb1.jpg',
-      file_size: 1024000,
-      width: 1920,
-      height: 1080,
-      uploaded_at: '2025-02-15T10:00:00Z',
+      meeting_id: 10,
+      file_path: 'meetings/10/photo1.jpg',
+      thumbnail_path: 'meetings/10/thumb1.jpg',
+      caption: 'Foto Pembukaan',
+      uploaded_by: 1,
+      uploaded_by_name: 'Admin User',
+      created_at: '2025-02-15T10:00:00Z',
+      updated_at: '2025-02-15T10:00:00Z',
     },
     {
       id: 2,
-      original_filename: 'photo2.jpg',
-      photo_url: 'https://example.com/photo2.jpg',
-      thumbnail_url: 'https://example.com/thumb2.jpg',
-      file_size: 2048000,
-      width: 1920,
-      height: 1080,
-      uploaded_at: '2025-02-15T11:00:00Z',
+      meeting_id: 10,
+      file_path: 'meetings/10/photo2.jpg',
+      thumbnail_path: null,
+      caption: null,
+      uploaded_by: 1,
+      uploaded_by_name: 'Admin User',
+      created_at: '2025-02-15T11:00:00Z',
+      updated_at: '2025-02-15T11:00:00Z',
     },
   ];
 
-  const mockOnDelete = vi.fn();
-
   beforeEach(() => {
-    mockOnDelete.mockClear();
+    vi.clearAllMocks();
+    window.URL.createObjectURL = vi.fn(() => 'blob:mock-zip');
+    window.URL.revokeObjectURL = vi.fn();
   });
 
   describe('Rendering', () => {
-    it('should render gallery with photos', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
+    it('should render gallery with photos and alt texts', () => {
+      renderWithQueryClient(
+        <MeetingPhotoGallery photos={mockPhotos} meetingId={10} isLoading={false} />
       );
 
-      // Check if photos are displayed
-      expect(screen.getByAltText('photo1.jpg')).toBeInTheDocument();
-      expect(screen.getByAltText('photo2.jpg')).toBeInTheDocument();
+      expect(screen.getByAltText('Foto Pembukaan')).toBeInTheDocument();
+      expect(screen.getByAltText('Foto 2')).toBeInTheDocument();
+      expect(screen.getByText('Foto Pembukaan')).toBeInTheDocument();
     });
 
     it('should render empty state when no photos', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={[]}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
+      renderWithQueryClient(
+        <MeetingPhotoGallery photos={[]} meetingId={10} isLoading={false} />
       );
 
-      expect(screen.getByText(/no photos/i)).toBeInTheDocument();
+      expect(screen.getByText(/Belum ada foto untuk rapat ini/i)).toBeInTheDocument();
     });
 
     it('should render loading state', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={[]}
-          onDelete={mockOnDelete}
-          isLoading={true}
-        />
+      renderWithQueryClient(
+        <MeetingPhotoGallery photos={[]} meetingId={10} isLoading={true} />
       );
 
-      expect(screen.getByRole('status')).toBeInTheDocument();
+      expect(screen.getByText(/Memuat foto/i)).toBeInTheDocument();
     });
 
-    it('should display photo count', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
+    it('should display total photo count and download all button', () => {
+      renderWithQueryClient(
+        <MeetingPhotoGallery photos={mockPhotos} meetingId={10} isLoading={false} />
       );
 
-      expect(screen.getByText(/2 photos/i)).toBeInTheDocument();
+      expect(screen.getByText(/Total foto:/i)).toBeInTheDocument();
+      expect(screen.getByText('2')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /Unduh Semua/i })).toBeInTheDocument();
     });
   });
 
-  describe('Photo Display', () => {
-    it('should display thumbnail images', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      const images = screen.getAllByRole('img');
-      expect(images.length).toBeGreaterThanOrEqual(2);
-    });
-
-    it('should display photo metadata', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      // Check for file size display
-      expect(screen.getByText(/1 MB/i)).toBeInTheDocument();
-      expect(screen.getByText(/2 MB/i)).toBeInTheDocument();
-    });
-
-    it('should display upload date', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      expect(screen.getByText(/2025-02-15/i)).toBeInTheDocument();
-    });
-  });
-
-  describe('Lightbox/Modal', () => {
-    it('should open lightbox when photo is clicked', async () => {
+  describe('Download & Lightbox', () => {
+    it('should call downloadAsZip when Unduh Semua is clicked', async () => {
       const user = userEvent.setup();
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
+      mockPhotoService.downloadAsZip.mockResolvedValueOnce(
+        new Blob(['zip'], { type: 'application/zip' })
       );
 
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.click(firstPhoto);
+      renderWithQueryClient(
+        <MeetingPhotoGallery photos={mockPhotos} meetingId={10} isLoading={false} />
+      );
 
-      // Lightbox should be visible
+      await user.click(screen.getByRole('button', { name: /Unduh Semua/i }));
+
       await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
+        expect(mockPhotoService.downloadAsZip).toHaveBeenCalledWith(10);
       });
     });
 
-    it('should navigate between photos in lightbox', async () => {
+    it('should open and close lightbox when photo is clicked', async () => {
       const user = userEvent.setup();
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
+      renderWithQueryClient(
+        <MeetingPhotoGallery photos={mockPhotos} meetingId={10} isLoading={false} />
       );
 
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.click(firstPhoto);
+      await user.click(screen.getByAltText('Foto Pembukaan'));
 
       await waitFor(() => {
         expect(screen.getByRole('dialog')).toBeInTheDocument();
       });
 
-      // Click next button
-      const nextButton = screen.getByRole('button', { name: /next/i });
-      await user.click(nextButton);
-
-      // Should show next photo
-      expect(screen.getByAltText('photo2.jpg')).toBeInTheDocument();
-    });
-
-    it('should close lightbox when close button is clicked', async () => {
-      const user = userEvent.setup();
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.click(firstPhoto);
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-      });
-
-      const closeButton = screen.getByRole('button', { name: /close/i });
-      await user.click(closeButton);
-
-      await waitFor(() => {
-        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-      });
-    });
-
-    it('should close lightbox on escape key', async () => {
-      const user = userEvent.setup();
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.click(firstPhoto);
-
-      await waitFor(() => {
-        expect(screen.getByRole('dialog')).toBeInTheDocument();
-      });
-
-      await user.keyboard('{Escape}');
+      await user.click(screen.getByRole('button', { name: /Close/i }));
 
       await waitFor(() => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -228,118 +173,70 @@ describe('MeetingPhotoGallery', () => {
   });
 
   describe('Delete Functionality', () => {
-    it('should show delete button on photo hover', async () => {
-      const user = userEvent.setup();
-      render(
+    it('should hide delete buttons when canDelete is false', () => {
+      renderWithQueryClient(
         <MeetingPhotoGallery
           photos={mockPhotos}
-          onDelete={mockOnDelete}
+          meetingId={10}
           isLoading={false}
+          canDelete={false}
         />
       );
 
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.hover(firstPhoto.closest('[data-photo-item]'));
-
-      const deleteButton = screen.getByRole('button', { name: /delete/i });
-      expect(deleteButton).toBeVisible();
+      // Only the "Unduh Semua" button should be rendered
+      expect(screen.getAllByRole('button')).toHaveLength(1);
     });
 
-    it('should call onDelete when delete button is clicked', async () => {
+    it('should show confirmation dialog and call delete when confirmed', async () => {
       const user = userEvent.setup();
-      render(
+      mockPhotoService.delete.mockResolvedValueOnce(undefined);
+
+      renderWithQueryClient(
         <MeetingPhotoGallery
           photos={mockPhotos}
-          onDelete={mockOnDelete}
+          meetingId={10}
           isLoading={false}
+          canDelete={true}
         />
       );
 
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.hover(firstPhoto.closest('[data-photo-item]'));
+      const buttons = screen.getAllByRole('button');
+      // buttons[0] is "Unduh Semua"; buttons[1] is the first photo's delete trigger
+      await user.click(buttons[1]);
 
-      const deleteButton = screen.getByRole('button', { name: /delete/i });
-      await user.click(deleteButton);
-
-      expect(mockOnDelete).toHaveBeenCalledWith(1);
-    });
-
-    it('should show confirmation dialog before deleting', async () => {
-      const user = userEvent.setup();
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.hover(firstPhoto.closest('[data-photo-item]'));
-
-      const deleteButton = screen.getByRole('button', { name: /delete/i });
-      await user.click(deleteButton);
-
-      // Confirmation dialog should appear
       await waitFor(() => {
-        expect(screen.getByText(/confirm delete/i)).toBeInTheDocument();
+        expect(screen.getByText('Hapus Foto')).toBeInTheDocument();
+      });
+
+      await user.click(screen.getByRole('button', { name: /^Hapus$/i }));
+
+      await waitFor(() => {
+        expect(mockPhotoService.delete).toHaveBeenCalledWith(10, 1);
       });
     });
 
-    it('should cancel delete when cancel button is clicked', async () => {
+    it('should cancel deletion when Batal is clicked', async () => {
       const user = userEvent.setup();
-      render(
+
+      renderWithQueryClient(
         <MeetingPhotoGallery
           photos={mockPhotos}
-          onDelete={mockOnDelete}
+          meetingId={10}
           isLoading={false}
+          canDelete={true}
         />
       );
 
-      const firstPhoto = screen.getByAltText('photo1.jpg');
-      await user.hover(firstPhoto.closest('[data-photo-item]'));
-
-      const deleteButton = screen.getByRole('button', { name: /delete/i });
-      await user.click(deleteButton);
+      const buttons = screen.getAllByRole('button');
+      await user.click(buttons[1]);
 
       await waitFor(() => {
-        expect(screen.getByText(/confirm delete/i)).toBeInTheDocument();
+        expect(screen.getByText('Hapus Foto')).toBeInTheDocument();
       });
 
-      const cancelButton = screen.getByRole('button', { name: /cancel/i });
-      await user.click(cancelButton);
+      await user.click(screen.getByRole('button', { name: /Batal/i }));
 
-      expect(mockOnDelete).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('Accessibility', () => {
-    it('should have proper alt text for images', () => {
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      expect(screen.getByAltText('photo1.jpg')).toBeInTheDocument();
-      expect(screen.getByAltText('photo2.jpg')).toBeInTheDocument();
-    });
-
-    it('should be keyboard navigable', async () => {
-      const user = userEvent.setup();
-      render(
-        <MeetingPhotoGallery
-          photos={mockPhotos}
-          onDelete={mockOnDelete}
-          isLoading={false}
-        />
-      );
-
-      // Tab through gallery items
-      await user.keyboard('{Tab}');
-      expect(document.activeElement).toHaveAttribute('data-photo-item');
+      expect(mockPhotoService.delete).not.toHaveBeenCalled();
     });
   });
 });
